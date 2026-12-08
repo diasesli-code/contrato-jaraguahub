@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ContratoPro — Gerador de Contratos Profissionais com Anexos | Jaraguá Hub</title>
-  <meta name="description" content="Crie contratos jurídicos completos em PDF A4 (Locação, Serviços, Veículos, Imóveis e Confissão de Dívida) e anexe documentos no mesmo arquivo." />
+  <meta name="description" content="Crie contratos jurídicos completos em PDF A4 (Locação, Serviços, Veículos, Imóveis e Confissão de Dívida) com assinatura digital na tela e anexos." />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8825698523285344" crossorigin="anonymous"></script>
   <script src="https://sdk.mercadopago.com/js/v2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -78,6 +78,23 @@
       background: #ef4444; color: #fff; border: none; border-radius: 5px;
       padding: 6px 10px; cursor: pointer; font-weight: bold;
     }
+    .sig-pad-card {
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 8px; margin-bottom: 10px;
+    }
+    .sig-pad-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 5px;
+    }
+    .btn-clear-sig {
+      background: #e2e8f0; color: #334155; border: none; border-radius: 4px;
+      padding: 3px 8px; font-size: 0.72rem; cursor: pointer; font-weight: 600;
+    }
+    .btn-clear-sig:hover { background: #cbd5e1; }
+    canvas.sig-canvas {
+      width: 100%; height: 95px; background: #ffffff; border: 1px dashed #94a3b8;
+      border-radius: 5px; cursor: crosshair; touch-action: none; display: block;
+    }
     .btn-revisar {
       width: 100%; background: #eff6ff; color: var(--accent); border: 1px solid #93c5fd;
       padding: 10px; font-size: 0.9rem; font-weight: 700; border-radius: 8px;
@@ -99,10 +116,11 @@
       align-items: center; color: #fff; margin-bottom: 12px; font-size: 0.88rem;
     }
     #documento-a4 {
-      width: 210mm; min-height: 297mm; background: #fff; padding: 22mm 20mm;
+      width: 210mm; min-height: 297mm; background: #fff; padding: 20mm 20mm 16mm;
       color: #111827; font-family: 'Times New Roman', Georgia, serif;
       font-size: 11.5pt; line-height: 1.55; box-shadow: 0 10px 25px rgba(0,0,0,0.3);
-      position: relative; user-select: none;
+      position: relative; user-select: none; display: flex; flex-direction: column;
+      justify-content: space-between;
     }
     .watermark {
       position: fixed; top: 50%; left: 55%; transform: translate(-50%, -50%) rotate(-32deg);
@@ -116,10 +134,21 @@
     #documento-a4 p { text-align: justify; margin-bottom: 11px; }
     .clausula-titulo { font-weight: bold; text-transform: uppercase; margin-top: 14px; margin-bottom: 6px; }
     .assinaturas {
-      margin-top: 38px; page-break-inside: avoid;
-      display: grid; grid-template-columns: 1fr 1fr; gap: 36px 24px; text-align: center;
+      margin-top: 26px; page-break-inside: avoid;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 28px 24px; text-align: center;
     }
-    .linha-ass { border-top: 1px solid #111; padding-top: 6px; font-size: 10pt; line-height: 1.35; }
+    .bloco-ass { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+    .espaco-rubrica {
+      height: 52px; width: 100%; display: flex; align-items: flex-end; justify-content: center;
+      margin-bottom: 2px;
+    }
+    .espaco-rubrica img { max-height: 50px; max-width: 190px; object-fit: contain; }
+    .linha-ass { width: 100%; border-top: 1px solid #111; padding-top: 6px; font-size: 10pt; line-height: 1.35; }
+    .selo-autenticidade {
+      margin-top: 26px; padding-top: 8px; border-top: 1px dashed #94a3b8;
+      font-family: 'Segoe UI', sans-serif; font-size: 7.5pt; color: #475569;
+      display: flex; justify-content: space-between; align-items: center;
+    }
     .modal-bg {
       display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.75);
       z-index: 1000; align-items: center; justify-content: center; padding: 16px;
@@ -263,6 +292,27 @@
       <div id="listaAnexos" class="anexo-list"></div>
     </div>
 
+    <div class="section-title">7. Assinatura Digital na Tela (Opcional)</div>
+    <p style="font-size:0.8rem; color:#475569; margin-bottom:8px;">
+      Assine abaixo com o dedo ou mouse para sair direto no PDF (ou deixe em branco para assinar à caneta após imprimir):
+    </p>
+    <div class="row">
+      <div class="sig-pad-card">
+        <div class="sig-pad-header">
+          <span id="sigTitleP1">Parte 1</span>
+          <button type="button" class="btn-clear-sig" onclick="limparAssinatura('p1')">Limpar</button>
+        </div>
+        <canvas id="canvasSigP1" class="sig-canvas"></canvas>
+      </div>
+      <div class="sig-pad-card">
+        <div class="sig-pad-header">
+          <span id="sigTitleP2">Parte 2</span>
+          <button type="button" class="btn-clear-sig" onclick="limparAssinatura('p2')">Limpar</button>
+        </div>
+        <canvas id="canvasSigP2" class="sig-canvas"></canvas>
+      </div>
+    </div>
+
     <button type="button" class="btn-revisar" onclick="revisarOrtografiaTexto()">
       ✨ Revisar Ortografia e Formatar Textos Automaticamente
     </button>
@@ -272,7 +322,7 @@
       Gerar PDF Oficial Limpo + Anexos (R$ 7,90)
     </button>
     <p style="font-size:0.76rem; color:#64748b; text-align:center; margin-top:8px;">
-      Privacidade LGPD: Seus documentos anexados são processados localmente no seu navegador e nunca ficam salvos em servidores.
+      Privacidade LGPD: Seus documentos anexados e assinaturas são processados localmente no navegador e nunca ficam salvos em servidores.
     </p>
   </div>
 
@@ -284,6 +334,7 @@
     <div id="documento-a4">
       <div class="watermark" id="marcaDagua">PRÉ-VISUALIZAÇÃO • JARAGUÁ HUB</div>
       <div id="conteudoContrato"></div>
+      <div class="selo-autenticidade" id="rodapeAutenticidade"></div>
     </div>
   </div>
 </div>
@@ -295,7 +346,7 @@
       <button onclick="fecharCheckout()" style="border:none; background:none; font-size:1.3rem; cursor:pointer;">✕</button>
     </div>
     <p style="font-size:0.88rem; color:#475569; margin-bottom:12px;">
-      Após a confirmação do pagamento de <strong>R$ 7,90</strong>, o download do seu contrato completo em PDF A4 (com todos os anexos integrados e sem marca d'água) iniciará automaticamente.
+      Após a confirmação do pagamento de <strong>R$ 7,90</strong>, o download do seu contrato completo em PDF A4 (com assinaturas, selo de autenticidade, anexos integrados e sem marca d'água) iniciará automaticamente.
     </p>
     <label>Seu E-mail para Comprovante</label>
     <input type="email" id="payerEmail" placeholder="seuemail@exemplo.com" />
@@ -314,31 +365,98 @@
   let anexos = [];
   let mpPublicKey = '';
   let intervalStatus = null;
+  let assinaturasData = { p1: '', p2: '' };
+
+  // Gera um código único por sessão para o rodapé de integridade
+  const codigoDocumento = 'JH-' + Math.floor(1000 + Math.random() * 9000) + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+
+  // --- QUADROS DE ASSINATURA DIGITAL (CANVAS) ---
+  function inicializarCanvasAssinatura(parte, canvasId) {
+    const canvas = document.getElementById(canvasId);
+    const ctx = canvas.getContext('2d');
+    let desenhando = false;
+
+    function ajustarResolucao() {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width || 210;
+      canvas.height = rect.height || 95;
+      ctx.strokeStyle = '#0f2942';
+      ctx.lineWidth = 2.1;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+    }
+    ajustarResolucao();
+
+    function obterPosicao(e) {
+      const rect = canvas.getBoundingClientRect();
+      const touch = e.touches ? e.touches[0] : e;
+      return {
+        x: touch.clientX - rect.left,
+        y: touch.clientY - rect.top
+      };
+    }
+
+    function iniciar(e) {
+      e.preventDefault();
+      desenhando = true;
+      const pos = obterPosicao(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+    }
+
+    function mover(e) {
+      if (!desenhando) return;
+      e.preventDefault();
+      const pos = obterPosicao(e);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+    }
+
+    function finalizar() {
+      if (!desenhando) return;
+      desenhando = false;
+      assinaturasData[parte] = canvas.toDataURL('image/png');
+      renderizarContrato();
+    }
+
+    canvas.addEventListener('mousedown', iniciar);
+    canvas.addEventListener('mousemove', mover);
+    window.addEventListener('mouseup', finalizar);
+
+    canvas.addEventListener('touchstart', iniciar, { passive: false });
+    canvas.addEventListener('touchmove', mover, { passive: false });
+    canvas.addEventListener('touchend', finalizar);
+  }
+
+  function limparAssinatura(parte) {
+    const canvasId = parte === 'p1' ? 'canvasSigP1' : 'canvasSigP2';
+    const canvas = document.getElementById(canvasId);
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    assinaturasData[parte] = '';
+    renderizarContrato();
+  }
 
   // --- CORRETOR ORTOGRÁFICO E HIGIENIZAÇÃO DE TEXTO ---
   const dicionarioCorrecoes = [
     [/\bnao\b/gi, 'não'], [/\bsao\b/gi, 'são'], [/\bestao\b/gi, 'estão'],
     [/\bsera\b/gi, 'será'], [/\bserao\b/gi, 'serão'], [/\bja\b/gi, 'já'],
     [/\bate\b/gi, 'até'], [/\bso\b/gi, 'só'], [/\bmes\b/gi, 'mês'],
-    [/\bmeses\b/gi, 'meses'], [/\bnumero\b/gi, 'número'], [/\bendereco\b/gi, 'endereço'],
+    [/\bnumero\b/gi, 'número'], [/\bendereco\b/gi, 'endereço'],
     [/\bimovel\b/gi, 'imóvel'], [/\bimoveis\b/gi, 'imóveis'], [/\bveiculo\b/gi, 'veículo'],
     [/\bveiculos\b/gi, 'veículos'], [/\bservico\b/gi, 'serviço'], [/\bservicos\b/gi, 'serviços'],
     [/\bmanutencao\b/gi, 'manutenção'], [/\binstalacao\b/gi, 'instalação'],
-    [/\bconstrucao\b/gi, 'construção'], [/\breforma\b/gi, 'reforma'],
-    [/\blocacao\b/gi, 'locação'], [/\bcondominio\b/gi, 'condomínio'],
-    [/\btransferencia\b/gi, 'transferência'], [/\bproprietario\b/gi, 'proprietário'],
-    [/\binquilino\b/gi, 'inquilino'], [/\bdivida\b/gi, 'dívida'],
+    [/\bconstrucao\b/gi, 'construção'], [/\blocacao\b/gi, 'locação'],
+    [/\bcondominio\b/gi, 'condomínio'], [/\btransferencia\b/gi, 'transferência'],
+    [/\bproprietario\b/gi, 'proprietário'], [/\bdivida\b/gi, 'dívida'],
     [/\bcredito\b/gi, 'crédito'], [/\bdebito\b/gi, 'débito'],
     [/\bclausula\b/gi, 'cláusula'], [/\brescisao\b/gi, 'rescisão'],
     [/\bobservacao\b/gi, 'observação'], [/\bobservacoes\b/gi, 'observações'],
     [/\bdescricao\b/gi, 'descrição'], [/\bdocumentacao\b/gi, 'documentação'],
-    [/\bcomprovante\b/gi, 'comprovante'], [/\btecnico\b/gi, 'técnico'],
-    [/\btecnica\b/gi, 'técnica'], [/\beletrica\b/gi, 'elétrica'],
-    [/\bhidraulica\b/gi, 'hidráulica'], [/\bcomercial\b/gi, 'comercial'],
-    [/\bresidencial\b/gi, 'residencial'], [/\barea\b/gi, 'área'],
-    [/\bmatricula\b/gi, 'matrícula'], [/\bcartorio\b/gi, 'cartório'],
-    [/\ba vista\b/gi, 'à vista'], [/\ba prazo\b/gi, 'à prazo'],
-    [/\bpublico\b/gi, 'público'], [/\bprivado\b/gi, 'privado']
+    [/\btecnico\b/gi, 'técnico'], [/\btecnica\b/gi, 'técnica'],
+    [/\beletrica\b/gi, 'elétrica'], [/\bhidraulica\b/gi, 'hidráulica'],
+    [/\barea\b/gi, 'área'], [/\bmatricula\b/gi, 'matrícula'], [/\bcartorio\b/gi, 'cartório'],
+    [/\ba vista\b/gi, 'à vista'], [/\bpublico\b/gi, 'público']
   ];
 
   function aplicarCorretorEmTexto(texto) {
@@ -357,7 +475,6 @@
       });
     });
 
-    // Primeira letra maiúscula após ponto final e no início do parágrafo
     limpo = limpo.replace(/(^\s*[a-zà-ú])|([.!?]\s+[a-zà-ú])/g, (m) => m.toUpperCase());
     return limpo;
   }
@@ -611,18 +728,20 @@
     document.getElementById('camposEspecificos').innerHTML = camposPorTipo[tipo];
 
     const rotulosPartes = {
-      servicos: ['2. Contratante (Cliente)', 'Nome Completo do(a) Contratante', '3. Contratado(a) (Prestador)', 'Nome Completo do(a) Contratado(a)'],
-      locacao: ['2. Locador(a) (Proprietário)', 'Nome Completo do(a) Locador(a)', '3. Locatário(a) (Inquilino)', 'Nome Completo do(a) Locatário(a)'],
-      veiculo: ['2. Vendedor(a) (Proprietário)', 'Nome Completo do(a) Vendedor(a)', '3. Comprador(a)', 'Nome Completo do(a) Comprador(a)'],
-      imovel: ['2. Promitente Vendedor(a)', 'Nome Completo do(a) Vendedor(a)', '3. Promitente Comprador(a)', 'Nome Completo do(a) Comprador(a)'],
-      divida: ['2. Credor(a)', 'Nome Completo do(a) Credor(a)', '3. Devedor(a)', 'Nome Completo do(a) Devedor(a)']
+      servicos: ['2. Contratante (Cliente)', 'Nome Completo do(a) Contratante', '3. Contratado(a) (Prestador)', 'Nome Completo do(a) Contratado(a)', 'Contratante', 'Contratado(a)'],
+      locacao: ['2. Locador(a) (Proprietário)', 'Nome Completo do(a) Locador(a)', '3. Locatário(a) (Inquilino)', 'Nome Completo do(a) Locatário(a)', 'Locador(a)', 'Locatário(a)'],
+      veiculo: ['2. Vendedor(a) (Proprietário)', 'Nome Completo do(a) Vendedor(a)', '3. Comprador(a)', 'Nome Completo do(a) Comprador(a)', 'Vendedor(a)', 'Comprador(a)'],
+      imovel: ['2. Promitente Vendedor(a)', 'Nome Completo do(a) Vendedor(a)', '3. Promitente Comprador(a)', 'Nome Completo do(a) Comprador(a)', 'Vendedor(a)', 'Comprador(a)'],
+      divida: ['2. Credor(a)', 'Nome Completo do(a) Credor(a)', '3. Devedor(a)', 'Nome Completo do(a) Devedor(a)', 'Credor(a)', 'Devedor(a)']
     };
 
-    const [t1, l1, t2, l2] = rotulosPartes[tipo];
+    const [t1, l1, t2, l2, s1, s2] = rotulosPartes[tipo];
     document.getElementById('tituloSecaoP1').innerText = t1;
     document.getElementById('labelNomeP1').innerText = l1;
     document.getElementById('tituloSecaoP2').innerText = t2;
     document.getElementById('labelNomeP2').innerText = l2;
+    document.getElementById('sigTitleP1').innerText = s1;
+    document.getElementById('sigTitleP2').innerText = s2;
   }
 
   function adicionarAnexos(event) {
@@ -779,7 +898,9 @@
       texto: `Para dirimir quaisquer controvérsias oriundas deste contrato, as partes elegem o foro da comarca de <strong>${cidade}</strong>, com renúncia expressa a qualquer outro, por mais privilegiado que seja.`
     });
 
-    const dataHoje = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+    const agora = new Date();
+    const dataHoje = agora.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+    const dataHoraCurta = agora.toLocaleString('pt-BR');
 
     let html = `
       <h1>${tituloDoc}</h1>
@@ -792,26 +913,42 @@
 
     html += `
       <p style="margin-top:18px;">E, por estarem assim justas e contratadas, as partes assinam o presente instrumento em 02 (duas) vias de igual teor e forma.</p>
-      <p style="text-align:right; margin-top:16px;">${cidade}, ${dataHoje}.</p>
+      <p style="text-align:right; margin-top:14px;">${cidade}, ${dataHoje}.</p>
       <div class="assinaturas">
-        <div class="linha-ass">
-          ${nomeP1Ass ? `<strong>${nomeP1Ass.toUpperCase()}</strong><br/>` : ''}
-          <strong>${papel1}</strong><br/>
-          CPF/CNPJ: ${docP1Ass}
+        <div class="bloco-ass">
+          <div class="espaco-rubrica">
+            ${assinaturasData.p1 ? `<img src="${assinaturasData.p1}" alt="Assinatura Parte 1" />` : ''}
+          </div>
+          <div class="linha-ass">
+            ${nomeP1Ass ? `<strong>${nomeP1Ass.toUpperCase()}</strong><br/>` : ''}
+            <strong>${papel1}</strong><br/>
+            CPF/CNPJ: ${docP1Ass}
+          </div>
         </div>
-        <div class="linha-ass">
-          ${nomeP2Ass ? `<strong>${nomeP2Ass.toUpperCase()}</strong><br/>` : ''}
-          <strong>${papel2}</strong><br/>
-          CPF/CNPJ: ${docP2Ass}
+        <div class="bloco-ass">
+          <div class="espaco-rubrica">
+            ${assinaturasData.p2 ? `<img src="${assinaturasData.p2}" alt="Assinatura Parte 2" />` : ''}
+          </div>
+          <div class="linha-ass">
+            ${nomeP2Ass ? `<strong>${nomeP2Ass.toUpperCase()}</strong><br/>` : ''}
+            <strong>${papel2}</strong><br/>
+            CPF/CNPJ: ${docP2Ass}
+          </div>
         </div>
         ${optTestemunhas ? `
-          <div class="linha-ass">Testemunha 1<br/>Nome: ______________________<br/>CPF: _______________________</div>
-          <div class="linha-ass">Testemunha 2<br/>Nome: ______________________<br/>CPF: _______________________</div>
+          <div class="bloco-ass"><div class="espaco-rubrica"></div><div class="linha-ass">Testemunha 1<br/>Nome: ______________________<br/>CPF: _______________________</div></div>
+          <div class="bloco-ass"><div class="espaco-rubrica"></div><div class="linha-ass">Testemunha 2<br/>Nome: ______________________<br/>CPF: _______________________</div></div>
         ` : ''}
       </div>
     `;
 
     document.getElementById('conteudoContrato').innerHTML = html;
+
+    const tipoAss = (assinaturasData.p1 || assinaturasData.p2) ? 'Assinatura Eletrônica Integrada' : 'Documento Estruturado A4';
+    document.getElementById('rodapeAutenticidade').innerHTML = `
+      <span>Código de Autenticidade: <strong>${codigoDocumento}</strong> • ${tipoAss}</span>
+      <span>Emitido em ${dataHoraCurta}</span>
+    `;
   }
 
   function numeroExtenso(n) {
@@ -972,11 +1109,13 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'Contrato_Oficial_JaraguaHub.pdf';
+    link.download = `Contrato_${codigoDocumento}_JaraguaHub.pdf`;
     link.click();
   }
 
   atualizarCamposEspecificos();
+  inicializarCanvasAssinatura('p1', 'canvasSigP1');
+  inicializarCanvasAssinatura('p2', 'canvasSigP2');
   renderizarContrato();
   carregarConfig();
 </script>
