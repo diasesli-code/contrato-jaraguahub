@@ -398,46 +398,62 @@
 
   const codigoDocumento = 'JH-' + Math.floor(1000 + Math.random() * 9000) + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
 
-  // --- BUSCA AUTOMÁTICA DE DADOS DA EMPRESA POR CNPJ (BRASILAPI + FALLBACK) ---
+ // --- BUSCA AUTOMÁTICA DE DADOS DA EMPRESA + INSCRIÇÃO ESTADUAL POR CNPJ ---
   async function consultarCnpjReceita(prefixo, cnpjLimpo) {
     const status = document.getElementById('statusDoc' + prefixo.toUpperCase());
     status.className = 'doc-status';
-    status.innerText = '✓ CNPJ válido • Buscando dados na Receita...';
+    status.innerText = '✓ CNPJ válido • Buscando dados e IE...';
 
     try {
       let dados = null;
-      const resp1 = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpjLimpo}`);
-      if (resp1.ok) {
-        const j = await resp1.json();
-        const tipoLog = j.descricao_tipo_de_logradouro ? j.descricao_tipo_de_logradouro + ' ' : '';
+
+      // 1ª tentativa: publica.cnpj.ws (retorna Razão Social, Endereço e Inscrição Estadual gratuitamente)
+      const respWs = await fetch(`https://publica.cnpj.ws/cnpj/${cnpjLimpo}`);
+      if (respWs.ok) {
+        const j2 = await respWs.json();
+        const est = j2.estabelecimento || {};
+        const tipoLog = est.tipo_logradouro ? est.tipo_logradouro + ' ' : '';
+        const ufEmpresa = est.estado?.sigla || '';
+
+        // Filtra a Inscrição Estadual ativa (priorizando a do mesmo estado do estabelecimento)
+        let ieEncontrada = '';
+        if (Array.isArray(est.inscricoes_estaduais) && est.inscricoes_estaduais.length > 0) {
+          const ativas = est.inscricoes_estaduais.filter(i => i.ativo);
+          const daUf = ativas.find(i => i.estado?.sigla === ufEmpresa) || ativas[0] || est.inscricoes_estaduais[0];
+          if (daUf && daUf.inscricao_estadual) {
+            ieEncontrada = daUf.inscricao_estadual;
+          }
+        }
+
         dados = {
-          razao: j.razao_social || j.nome_fantasia || '',
-          cep: (j.cep || '').replace(/\D/g, ''),
-          logradouro: `${tipoLog}${j.logradouro || ''}`.trim(),
-          numero: j.numero || '',
-          complemento: j.complemento || '',
-          bairro: j.bairro || '',
-          municipio: j.municipio || '',
-          uf: j.uf || '',
-          situacao: j.descricao_situacao_cadastral || 'ATIVA'
+          razao: j2.razao_social || est.nome_fantasia || '',
+          cep: (est.cep || '').replace(/\D/g, ''),
+          logradouro: `${tipoLog}${est.logradouro || ''}`.trim(),
+          numero: est.numero || '',
+          complemento: est.complemento || '',
+          bairro: est.bairro || '',
+          municipio: est.cidade?.nome || '',
+          uf: ufEmpresa,
+          situacao: est.situacao_cadastral || 'Ativa',
+          ie: ieEncontrada
         };
       } else {
-        // Fallback gratuito caso a BrasilAPI esteja com limite temporário
-        const resp2 = await fetch(`https://publica.cnpj.ws/cnpj/${cnpjLimpo}`);
-        if (resp2.ok) {
-          const j2 = await resp2.json();
-          const est = j2.estabelecimento || {};
-          const tipoLog = est.tipo_logradouro ? est.tipo_logradouro + ' ' : '';
+        // Fallback: BrasilAPI (caso o limite de 3 consultas/min do cnpj.ws seja atingido)
+        const respBr = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpjLimpo}`);
+        if (respBr.ok) {
+          const j = await respBr.json();
+          const tipoLog = j.descricao_tipo_de_logradouro ? j.descricao_tipo_de_logradouro + ' ' : '';
           dados = {
-            razao: j2.razao_social || est.nome_fantasia || '',
-            cep: (est.cep || '').replace(/\D/g, ''),
-            logradouro: `${tipoLog}${est.logradouro || ''}`.trim(),
-            numero: est.numero || '',
-            complemento: est.complemento || '',
-            bairro: est.bairro || '',
-            municipio: est.cidade?.nome || '',
-            uf: est.estado?.sigla || '',
-            situacao: est.situacao_cadastral || 'Ativa'
+            razao: j.razao_social || j.nome_fantasia || '',
+            cep: (j.cep || '').replace(/\D/g, ''),
+            logradouro: `${tipoLog}${j.logradouro || ''}`.trim(),
+            numero: j.numero || '',
+            complemento: j.complemento || '',
+            bairro: j.bairro || '',
+            municipio: j.municipio || '',
+            uf: j.uf || '',
+            situacao: j.descricao_situacao_cadastral || 'ATIVA',
+            ie: ''
           };
         }
       }
@@ -450,6 +466,17 @@
 
       // Preenche Razão Social
       document.getElementById(prefixo + 'Nome').value = dados.razao;
+
+      // Preenche Inscrição Estadual (IE) se encontrada
+      const campoRg = document.getElementById(prefixo + 'Rg');
+      if (dados.ie) {
+        campoRg.value = dados.ie;
+        tratarRgIe(prefixo);
+      } else {
+        campoRg.value = '';
+        campoRg.className = '';
+        document.getElementById('statusRg' + prefixo.toUpperCase()).innerText = '';
+      }
 
       // Formata CEP e preenche endereço completo
       const cepFormatado = dados.cep.length === 8
@@ -470,14 +497,15 @@
 
       montarEndereco(prefixo);
 
-      // Atualiza cidade do foro automaticamente se ainda estiver vazia
       const campoForo = document.getElementById('cidadeForo');
       if (campoForo && !campoForo.value.trim() && dados.municipio && dados.uf) {
         campoForo.value = `${dados.municipio} - ${dados.uf}`;
       }
 
       status.className = 'doc-status ok';
-      status.innerText = `✓ CNPJ ${dados.situacao} • Dados preenchidos!`;
+      status.innerText = dados.ie
+        ? `✓ CNPJ ${dados.situacao} • Dados e IE preenchidos!`
+        : `✓ CNPJ ${dados.situacao} • Dados preenchidos (sem IE ativa)`;
       renderizarContrato();
     } catch (err) {
       status.className = 'doc-status ok';
