@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ContratoPro — Gerador de Contratos Profissionais com Anexos | Jaraguá Hub</title>
-  <meta name="description" content="Crie contratos jurídicos completos em PDF A4 (Locação, Serviços, Veículos, Imóveis e Confissão de Dívida) com busca automática de CEP, assinatura digital e anexos." />
+  <meta name="description" content="Crie contratos jurídicos completos em PDF A4 (Locação, Serviços, Veículos, Imóveis e Confissão de Dívida) com busca automática de CNPJ e CEP, assinatura digital e anexos." />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8825698523285344" crossorigin="anonymous"></script>
   <script src="https://sdk.mercadopago.com/js/v2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -188,7 +188,7 @@
         <label>Natureza</label>
         <select id="p1Tipo" onchange="aoMudarTipoPessoa('p1')">
           <option value="PF">Pessoa Física (CPF)</option>
-          <option value="PJ">Pessoa Jurídica (CNPJ)</option>
+          <option value="PJ">Pessoa Jurídica (CNPJ - Busca Auto)</option>
         </select>
       </div>
       <div>
@@ -222,8 +222,8 @@
         <input type="text" id="p1Num" lang="pt-BR" placeholder="Ex: 123, Apto 4" oninput="montarEndereco('p1')" />
       </div>
     </div>
-    <label>Endereço Completo (Preenchido pelo CEP)</label>
-    <input type="text" id="p1End" lang="pt-BR" spellcheck="true" placeholder="Digite o CEP acima ou preencha o endereço..." oninput="renderizarContrato()" />
+    <label>Endereço Completo (Preenchido pelo CEP ou CNPJ)</label>
+    <input type="text" id="p1End" lang="pt-BR" spellcheck="true" placeholder="Digite o CEP ou CNPJ acima para preencher automaticamente..." oninput="renderizarContrato()" />
 
     <!-- PARTE 2 -->
     <div class="section-title" id="tituloSecaoP2">3. Contratado(a)</div>
@@ -232,7 +232,7 @@
         <label>Natureza</label>
         <select id="p2Tipo" onchange="aoMudarTipoPessoa('p2')">
           <option value="PF">Pessoa Física (CPF)</option>
-          <option value="PJ">Pessoa Jurídica (CNPJ)</option>
+          <option value="PJ">Pessoa Jurídica (CNPJ - Busca Auto)</option>
         </select>
       </div>
       <div>
@@ -266,8 +266,8 @@
         <input type="text" id="p2Num" lang="pt-BR" placeholder="Ex: 456, Sala 2" oninput="montarEndereco('p2')" />
       </div>
     </div>
-    <label>Endereço Completo (Preenchido pelo CEP)</label>
-    <input type="text" id="p2End" lang="pt-BR" spellcheck="true" placeholder="Digite o CEP acima ou preencha o endereço..." oninput="renderizarContrato()" />
+    <label>Endereço Completo (Preenchido pelo CEP ou CNPJ)</label>
+    <input type="text" id="p2End" lang="pt-BR" spellcheck="true" placeholder="Digite o CEP ou CNPJ acima para preencher automaticamente..." oninput="renderizarContrato()" />
 
     <!-- OBJETO -->
     <div class="section-title">4. Objeto, Valores e Condições</div>
@@ -398,6 +398,93 @@
 
   const codigoDocumento = 'JH-' + Math.floor(1000 + Math.random() * 9000) + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
 
+  // --- BUSCA AUTOMÁTICA DE DADOS DA EMPRESA POR CNPJ (BRASILAPI + FALLBACK) ---
+  async function consultarCnpjReceita(prefixo, cnpjLimpo) {
+    const status = document.getElementById('statusDoc' + prefixo.toUpperCase());
+    status.className = 'doc-status';
+    status.innerText = '✓ CNPJ válido • Buscando dados na Receita...';
+
+    try {
+      let dados = null;
+      const resp1 = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpjLimpo}`);
+      if (resp1.ok) {
+        const j = await resp1.json();
+        const tipoLog = j.descricao_tipo_de_logradouro ? j.descricao_tipo_de_logradouro + ' ' : '';
+        dados = {
+          razao: j.razao_social || j.nome_fantasia || '',
+          cep: (j.cep || '').replace(/\D/g, ''),
+          logradouro: `${tipoLog}${j.logradouro || ''}`.trim(),
+          numero: j.numero || '',
+          complemento: j.complemento || '',
+          bairro: j.bairro || '',
+          municipio: j.municipio || '',
+          uf: j.uf || '',
+          situacao: j.descricao_situacao_cadastral || 'ATIVA'
+        };
+      } else {
+        // Fallback gratuito caso a BrasilAPI esteja com limite temporário
+        const resp2 = await fetch(`https://publica.cnpj.ws/cnpj/${cnpjLimpo}`);
+        if (resp2.ok) {
+          const j2 = await resp2.json();
+          const est = j2.estabelecimento || {};
+          const tipoLog = est.tipo_logradouro ? est.tipo_logradouro + ' ' : '';
+          dados = {
+            razao: j2.razao_social || est.nome_fantasia || '',
+            cep: (est.cep || '').replace(/\D/g, ''),
+            logradouro: `${tipoLog}${est.logradouro || ''}`.trim(),
+            numero: est.numero || '',
+            complemento: est.complemento || '',
+            bairro: est.bairro || '',
+            municipio: est.cidade?.nome || '',
+            uf: est.estado?.sigla || '',
+            situacao: est.situacao_cadastral || 'Ativa'
+          };
+        }
+      }
+
+      if (!dados || !dados.razao) {
+        status.className = 'doc-status ok';
+        status.innerText = '✓ CNPJ válido (preencha os dados abaixo)';
+        return;
+      }
+
+      // Preenche Razão Social
+      document.getElementById(prefixo + 'Nome').value = dados.razao;
+
+      // Formata CEP e preenche endereço completo
+      const cepFormatado = dados.cep.length === 8
+        ? dados.cep.slice(0, 5) + '-' + dados.cep.slice(5)
+        : dados.cep;
+
+      const numComp = [dados.numero, dados.complemento].filter(Boolean).join(', ');
+      document.getElementById(prefixo + 'Cep').value = cepFormatado;
+      document.getElementById(prefixo + 'Num').value = numComp;
+
+      dadosCepCache[prefixo] = {
+        logradouro: dados.logradouro,
+        bairro: dados.bairro,
+        localidade: dados.municipio,
+        uf: dados.uf,
+        cep: cepFormatado
+      };
+
+      montarEndereco(prefixo);
+
+      // Atualiza cidade do foro automaticamente se ainda estiver vazia
+      const campoForo = document.getElementById('cidadeForo');
+      if (campoForo && !campoForo.value.trim() && dados.municipio && dados.uf) {
+        campoForo.value = `${dados.municipio} - ${dados.uf}`;
+      }
+
+      status.className = 'doc-status ok';
+      status.innerText = `✓ CNPJ ${dados.situacao} • Dados preenchidos!`;
+      renderizarContrato();
+    } catch (err) {
+      status.className = 'doc-status ok';
+      status.innerText = '✓ CNPJ válido (consulta offline no momento)';
+    }
+  }
+
   // --- BUSCA AUTOMÁTICA DE CEP (VIACEP) ---
   async function buscarCep(alvo) {
     const suf = alvo.charAt(0).toUpperCase() + alvo.slice(1);
@@ -447,7 +534,6 @@
         cep: campoCep.value
       };
 
-      // Preenche a cidade do foro automaticamente na primeira busca válida
       const campoForo = document.getElementById('cidadeForo');
       if (campoForo && !campoForo.value.trim() && data.localidade && data.uf) {
         campoForo.value = `${data.localidade} - ${data.uf}`;
@@ -455,7 +541,6 @@
 
       montarEndereco(alvo);
 
-      // Move o foco automaticamente para o campo Número
       const campoNum = document.getElementById(alvo + 'Num');
       if (campoNum) campoNum.focus();
     } catch (e) {
@@ -687,7 +772,7 @@
       labelRg.innerText = 'RG';
       campoRg.placeholder = '00.000.000-0';
     } else {
-      labelDoc.innerText = 'CNPJ';
+      labelDoc.innerText = 'CNPJ (Preenche Empresa Auto)';
       campoDoc.placeholder = '00.000.000/0001-00';
       labelRg.innerText = 'Inscrição Estadual (IE)';
       campoRg.placeholder = '000.000.000.000 ou Isento';
@@ -743,8 +828,7 @@
         status.innerText = `Digitando CNPJ (${limpo.length}/14)...`;
       } else if (validarCNPJ(limpo)) {
         campo.className = 'input-valido';
-        status.className = 'doc-status ok';
-        status.innerText = '✓ CNPJ válido';
+        consultarCnpjReceita(prefixo, limpo);
       } else {
         campo.className = 'input-invalido';
         status.className = 'doc-status erro';
