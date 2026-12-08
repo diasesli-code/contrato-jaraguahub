@@ -102,10 +102,10 @@
     #documento-a4 p { text-align: justify; margin-bottom: 11px; }
     .clausula-titulo { font-weight: bold; text-transform: uppercase; margin-top: 14px; margin-bottom: 6px; }
     .assinaturas {
-      margin-top: 36px; page-break-inside: avoid;
-      display: grid; grid-template-columns: 1fr 1fr; gap: 32px 24px; text-align: center;
+      margin-top: 38px; page-break-inside: avoid;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 36px 24px; text-align: center;
     }
-    .linha-ass { border-top: 1px solid #111; padding-top: 6px; font-size: 10pt; }
+    .linha-ass { border-top: 1px solid #111; padding-top: 6px; font-size: 10pt; line-height: 1.35; }
     .modal-bg {
       display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.75);
       z-index: 1000; align-items: center; justify-content: center; padding: 16px;
@@ -137,7 +137,7 @@
       <option value="divida">Instrumento de Confissão de Dívida e Parcelamento</option>
     </select>
 
-    <div class="section-title">2. Parte 1 (Contratante / Locador / Vendedor / Credor)</div>
+    <div class="section-title" id="tituloSecaoP1">2. Contratante</div>
     <div class="row">
       <div>
         <label>Natureza</label>
@@ -151,7 +151,7 @@
         <input type="text" id="p1Doc" placeholder="000.000.000-00" oninput="renderizarContrato()" />
       </div>
     </div>
-    <label>Nome Completo ou Razão Social</label>
+    <label id="labelNomeP1">Nome Completo do(a) Contratante</label>
     <input type="text" id="p1Nome" placeholder="Ex: João da Silva / Empresa Ltda" oninput="renderizarContrato()" />
     <div class="row">
       <div>
@@ -166,7 +166,7 @@
     <label>Endereço Completo com CEP</label>
     <input type="text" id="p1End" placeholder="Rua Exemplo, 123, Bairro, Cidade - UF, CEP 00000-000" oninput="renderizarContrato()" />
 
-    <div class="section-title">3. Parte 2 (Contratado / Locatário / Comprador / Devedor)</div>
+    <div class="section-title" id="tituloSecaoP2">3. Contratado(a)</div>
     <div class="row">
       <div>
         <label>Natureza</label>
@@ -180,7 +180,7 @@
         <input type="text" id="p2Doc" placeholder="000.000.000-00" oninput="renderizarContrato()" />
       </div>
     </div>
-    <label>Nome Completo ou Razão Social</label>
+    <label id="labelNomeP2">Nome Completo do(a) Contratado(a)</label>
     <input type="text" id="p2Nome" placeholder="Ex: Maria Oliveira / Comércio ME" oninput="renderizarContrato()" />
     <div class="row">
       <div>
@@ -336,6 +336,20 @@
   function atualizarCamposEspecificos() {
     const tipo = document.getElementById('tipoContrato').value;
     document.getElementById('camposEspecificos').innerHTML = camposPorTipo[tipo];
+
+    const rotulosPartes = {
+      servicos: ['2. Contratante (Cliente)', 'Nome Completo do(a) Contratante', '3. Contratado(a) (Prestador)', 'Nome Completo do(a) Contratado(a)'],
+      locacao: ['2. Locador(a) (Proprietário)', 'Nome Completo do(a) Locador(a)', '3. Locatário(a) (Inquilino)', 'Nome Completo do(a) Locatário(a)'],
+      veiculo: ['2. Vendedor(a) (Proprietário)', 'Nome Completo do(a) Vendedor(a)', '3. Comprador(a)', 'Nome Completo do(a) Comprador(a)'],
+      imovel: ['2. Promitente Vendedor(a)', 'Nome Completo do(a) Vendedor(a)', '3. Promitente Comprador(a)', 'Nome Completo do(a) Comprador(a)'],
+      divida: ['2. Credor(a)', 'Nome Completo do(a) Credor(a)', '3. Devedor(a)', 'Nome Completo do(a) Devedor(a)']
+    };
+
+    const [t1, l1, t2, l2] = rotulosPartes[tipo];
+    document.getElementById('tituloSecaoP1').innerText = t1;
+    document.getElementById('labelNomeP1').innerText = l1;
+    document.getElementById('tituloSecaoP2').innerText = t2;
+    document.getElementById('labelNomeP2').innerText = l2;
   }
 
   function adicionarAnexos(event) {
@@ -378,11 +392,11 @@
 
   function formatarParte(prefixo, papel) {
     const tipo = document.getElementById(prefixo + 'Tipo').value;
-    const nome = document.getElementById(prefixo + 'Nome').value || `[NOME COMPLETO / RAZÃO SOCIAL DO ${papel}]`;
-    const doc = document.getElementById(prefixo + 'Doc').value || (tipo === 'PF' ? '000.000.000-00' : '00.000.000/0001-00');
-    const rg = document.getElementById(prefixo + 'Rg').value || '00.000.000-0';
-    const qual = document.getElementById(prefixo + 'Qual').value || 'brasileiro(a)';
-    const end = document.getElementById(prefixo + 'End').value || '[ENDEREÇO COMPLETO COM CEP]';
+    const nome = document.getElementById(prefixo + 'Nome').value.trim() || `[NOME COMPLETO / RAZÃO SOCIAL DO ${papel}]`;
+    const doc = document.getElementById(prefixo + 'Doc').value.trim() || (tipo === 'PF' ? '000.000.000-00' : '00.000.000/0001-00');
+    const rg = document.getElementById(prefixo + 'Rg').value.trim() || '00.000.000-0';
+    const qual = document.getElementById(prefixo + 'Qual').value.trim() || 'brasileiro(a)';
+    const end = document.getElementById(prefixo + 'End').value.trim() || '[ENDEREÇO COMPLETO COM CEP]';
 
     if (tipo === 'PJ') {
       return `<strong>${nome}</strong>, pessoa jurídica de direito privado, inscrita no CNPJ sob o nº <strong>${doc}</strong>, com sede em ${end}, neste ato representada na forma de seu contrato social, doravante denominada simplesmente <strong>${papel}</strong>`;
@@ -392,11 +406,11 @@
 
   function renderizarContrato() {
     const tipo = document.getElementById('tipoContrato').value;
-    const objeto = document.getElementById('detalheObjeto')?.value || '[DESCRIÇÃO DETALHADA DO OBJETO DO CONTRATO]';
-    const valor = document.getElementById('valorContrato').value || '0,00';
-    const pagamento = document.getElementById('formaPagamento').value || 'à vista mediante transferência Pix';
-    const prazo = document.getElementById('prazoContrato').value || '12 (doze) meses';
-    const cidade = document.getElementById('cidadeForo').value || 'São Paulo - SP';
+    const objeto = document.getElementById('detalheObjeto')?.value.trim() || '[DESCRIÇÃO DETALHADA DO OBJETO DO CONTRATO]';
+    const valor = document.getElementById('valorContrato').value.trim() || '0,00';
+    const pagamento = document.getElementById('formaPagamento').value.trim() || 'à vista mediante transferência Pix';
+    const prazo = document.getElementById('prazoContrato').value.trim() || '12 (doze) meses';
+    const cidade = document.getElementById('cidadeForo').value.trim() || 'São Paulo - SP';
     const optMulta = document.getElementById('optMulta').checked;
     const optSigilo = document.getElementById('optSigilo').checked;
     const optTestemunhas = document.getElementById('optTestemunhas').checked;
@@ -412,6 +426,11 @@
     const [tituloDoc, papel1, papel2] = titulos[tipo];
     const qualP1 = formatarParte('p1', papel1);
     const qualP2 = formatarParte('p2', papel2);
+
+    const nomeP1Ass = document.getElementById('p1Nome').value.trim();
+    const nomeP2Ass = document.getElementById('p2Nome').value.trim();
+    const docP1Ass = document.getElementById('p1Doc').value.trim() || '______________________';
+    const docP2Ass = document.getElementById('p2Doc').value.trim() || '______________________';
 
     let clausulas = [];
 
@@ -501,8 +520,16 @@
       <p style="margin-top:18px;">E, por estarem assim justas e contratadas, as partes assinam o presente instrumento em 02 (duas) vias de igual teor e forma.</p>
       <p style="text-align:right; margin-top:16px;">${cidade}, ${dataHoje}.</p>
       <div class="assinaturas">
-        <div class="linha-ass"><strong>${papel1}</strong><br/>CPF/CNPJ: ${document.getElementById('p1Doc').value || '______________________'}</div>
-        <div class="linha-ass"><strong>${papel2}</strong><br/>CPF/CNPJ: ${document.getElementById('p2Doc').value || '______________________'}</div>
+        <div class="linha-ass">
+          ${nomeP1Ass ? `<strong>${nomeP1Ass.toUpperCase()}</strong><br/>` : ''}
+          <strong>${papel1}</strong><br/>
+          CPF/CNPJ: ${docP1Ass}
+        </div>
+        <div class="linha-ass">
+          ${nomeP2Ass ? `<strong>${nomeP2Ass.toUpperCase()}</strong><br/>` : ''}
+          <strong>${papel2}</strong><br/>
+          CPF/CNPJ: ${docP2Ass}
+        </div>
         ${optTestemunhas ? `
           <div class="linha-ass">Testemunha 1<br/>Nome: ______________________<br/>CPF: _______________________</div>
           <div class="linha-ass">Testemunha 2<br/>Nome: ______________________<br/>CPF: _______________________</div>
