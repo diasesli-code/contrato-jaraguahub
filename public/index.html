@@ -14,6 +14,7 @@
       --primary: #0f2942;
       --accent: #1d4ed8;
       --success: #059669;
+      --danger: #dc2626;
       --bg: #f1f5f9;
       --border: #cbd5e1;
       --text: #1e293b;
@@ -46,9 +47,16 @@
     label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
     input, select, textarea {
       width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 6px;
-      font-size: 0.9rem; margin-bottom: 10px; background: #fff;
+      font-size: 0.9rem; margin-bottom: 10px; background: #fff; transition: border-color 0.2s;
     }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    input.input-valido { border-color: var(--success) !important; background: #f0fdf4; }
+    input.input-invalido { border-color: var(--danger) !important; background: #fef2f2; }
+    .doc-status {
+      font-size: 0.75rem; font-weight: 600; margin-top: -7px; margin-bottom: 9px; display: block;
+    }
+    .doc-status.ok { color: var(--success); }
+    .doc-status.erro { color: var(--danger); }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .checkbox-group { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
     .checkbox-item {
@@ -141,22 +149,24 @@
     <div class="row">
       <div>
         <label>Natureza</label>
-        <select id="p1Tipo" onchange="renderizarContrato()">
+        <select id="p1Tipo" onchange="aoMudarTipoPessoa('p1')">
           <option value="PF">Pessoa Física (CPF)</option>
           <option value="PJ">Pessoa Jurídica (CNPJ)</option>
         </select>
       </div>
       <div>
-        <label>CPF ou CNPJ</label>
-        <input type="text" id="p1Doc" placeholder="000.000.000-00" oninput="renderizarContrato()" />
+        <label id="labelDocP1">CPF</label>
+        <input type="text" id="p1Doc" placeholder="000.000.000-00" maxlength="18" oninput="tratarDocumento('p1')" />
+        <small id="statusDocP1" class="doc-status"></small>
       </div>
     </div>
     <label id="labelNomeP1">Nome Completo do(a) Contratante</label>
     <input type="text" id="p1Nome" placeholder="Ex: João da Silva / Empresa Ltda" oninput="renderizarContrato()" />
     <div class="row">
       <div>
-        <label>RG / Inscrição Estadual</label>
-        <input type="text" id="p1Rg" placeholder="00.000.000-0" oninput="renderizarContrato()" />
+        <label id="labelRgP1">RG</label>
+        <input type="text" id="p1Rg" placeholder="00.000.000-0" maxlength="18" oninput="tratarRgIe('p1')" />
+        <small id="statusRgP1" class="doc-status"></small>
       </div>
       <div>
         <label>Nacionalidade / Estado Civil</label>
@@ -170,22 +180,24 @@
     <div class="row">
       <div>
         <label>Natureza</label>
-        <select id="p2Tipo" onchange="renderizarContrato()">
+        <select id="p2Tipo" onchange="aoMudarTipoPessoa('p2')">
           <option value="PF">Pessoa Física (CPF)</option>
           <option value="PJ">Pessoa Jurídica (CNPJ)</option>
         </select>
       </div>
       <div>
-        <label>CPF ou CNPJ</label>
-        <input type="text" id="p2Doc" placeholder="000.000.000-00" oninput="renderizarContrato()" />
+        <label id="labelDocP2">CPF</label>
+        <input type="text" id="p2Doc" placeholder="000.000.000-00" maxlength="18" oninput="tratarDocumento('p2')" />
+        <small id="statusDocP2" class="doc-status"></small>
       </div>
     </div>
     <label id="labelNomeP2">Nome Completo do(a) Contratado(a)</label>
     <input type="text" id="p2Nome" placeholder="Ex: Maria Oliveira / Comércio ME" oninput="renderizarContrato()" />
     <div class="row">
       <div>
-        <label>RG / Inscrição Estadual</label>
-        <input type="text" id="p2Rg" placeholder="00.000.000-0" oninput="renderizarContrato()" />
+        <label id="labelRgP2">RG</label>
+        <input type="text" id="p2Rg" placeholder="00.000.000-0" maxlength="18" oninput="tratarRgIe('p2')" />
+        <small id="statusRgP2" class="doc-status"></small>
       </div>
       <div>
         <label>Nacionalidade / Estado Civil</label>
@@ -291,6 +303,186 @@
   let anexos = [];
   let mpPublicKey = '';
   let intervalStatus = null;
+
+  // --- VALIDADORES MATEMÁTICOS DE CPF E CNPJ ---
+  function validarCPF(cpf) {
+    cpf = cpf.replace(/\D/g, '');
+    if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+    let soma = 0;
+    for (let i = 0; i < 9; i++) soma += parseInt(cpf.charAt(i)) * (10 - i);
+    let resto = (soma * 10) % 11;
+    if (resto === 10 || resto === 11) resto = 0;
+    if (resto !== parseInt(cpf.charAt(9))) return false;
+    soma = 0;
+    for (let i = 0; i < 10; i++) soma += parseInt(cpf.charAt(i)) * (11 - i);
+    resto = (soma * 10) % 11;
+    if (resto === 10 || resto === 11) resto = 0;
+    return resto === parseInt(cpf.charAt(10));
+  }
+
+  function validarCNPJ(cnpj) {
+    cnpj = cnpj.replace(/\D/g, '');
+    if (cnpj.length !== 14 || /^(\d)\1{13}$/.test(cnpj)) return false;
+    let tamanho = cnpj.length - 2;
+    let numeros = cnpj.substring(0, tamanho);
+    let digitos = cnpj.substring(tamanho);
+    let soma = 0;
+    let pos = tamanho - 7;
+    for (let i = tamanho; i >= 1; i--) {
+      soma += numeros.charAt(tamanho - i) * pos--;
+      if (pos < 2) pos = 9;
+    }
+    let resultado = soma % 11 < 2 ? 0 : 11 - (soma % 11);
+    if (resultado !== parseInt(digitos.charAt(0))) return false;
+    tamanho = tamanho + 1;
+    numeros = cnpj.substring(0, tamanho);
+    soma = 0;
+    pos = tamanho - 7;
+    for (let i = tamanho; i >= 1; i--) {
+      soma += numeros.charAt(tamanho - i) * pos--;
+      if (pos < 2) pos = 9;
+    }
+    resultado = soma % 11 < 2 ? 0 : 11 - (soma % 11);
+    return resultado === parseInt(digitos.charAt(1));
+  }
+
+  function aoMudarTipoPessoa(prefixo) {
+    const tipo = document.getElementById(prefixo + 'Tipo').value;
+    const campoDoc = document.getElementById(prefixo + 'Doc');
+    const campoRg = document.getElementById(prefixo + 'Rg');
+    const labelDoc = document.getElementById('labelDoc' + prefixo.toUpperCase());
+    const labelRg = document.getElementById('labelRg' + prefixo.toUpperCase());
+
+    campoDoc.value = '';
+    campoDoc.className = '';
+    document.getElementById('statusDoc' + prefixo.toUpperCase()).innerText = '';
+
+    if (tipo === 'PF') {
+      labelDoc.innerText = 'CPF';
+      campoDoc.placeholder = '000.000.000-00';
+      labelRg.innerText = 'RG';
+      campoRg.placeholder = '00.000.000-0';
+    } else {
+      labelDoc.innerText = 'CNPJ';
+      campoDoc.placeholder = '00.000.000/0001-00';
+      labelRg.innerText = 'Inscrição Estadual (IE)';
+      campoRg.placeholder = '000.000.000.000 ou Isento';
+    }
+    renderizarContrato();
+  }
+
+  function tratarDocumento(prefixo) {
+    const tipo = document.getElementById(prefixo + 'Tipo').value;
+    const campo = document.getElementById(prefixo + 'Doc');
+    const status = document.getElementById('statusDoc' + prefixo.toUpperCase());
+    let v = campo.value.replace(/\D/g, '');
+
+    if (tipo === 'PF') {
+      v = v.slice(0, 11);
+      v = v.replace(/(\d{3})(\d)/, '$1.$2');
+      v = v.replace(/(\d{3})(\d)/, '$1.$2');
+      v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+      campo.value = v;
+
+      const limpo = v.replace(/\D/g, '');
+      if (limpo.length === 0) {
+        campo.className = '';
+        status.innerText = '';
+      } else if (limpo.length < 11) {
+        campo.className = '';
+        status.className = 'doc-status';
+        status.innerText = `Digitando CPF (${limpo.length}/11)...`;
+      } else if (validarCPF(limpo)) {
+        campo.className = 'input-valido';
+        status.className = 'doc-status ok';
+        status.innerText = '✓ CPF válido';
+      } else {
+        campo.className = 'input-invalido';
+        status.className = 'doc-status erro';
+        status.innerText = '✕ CPF inválido (verifique os dígitos)';
+      }
+    } else {
+      v = v.slice(0, 14);
+      v = v.replace(/^(\d{2})(\d)/, '$1.$2');
+      v = v.replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3');
+      v = v.replace(/\.(\d{3})(\d)/, '.$1/$2');
+      v = v.replace(/(\d{4})(\d)/, '$1-$2');
+      campo.value = v;
+
+      const limpo = v.replace(/\D/g, '');
+      if (limpo.length === 0) {
+        campo.className = '';
+        status.innerText = '';
+      } else if (limpo.length < 14) {
+        campo.className = '';
+        status.className = 'doc-status';
+        status.innerText = `Digitando CNPJ (${limpo.length}/14)...`;
+      } else if (validarCNPJ(limpo)) {
+        campo.className = 'input-valido';
+        status.className = 'doc-status ok';
+        status.innerText = '✓ CNPJ válido';
+      } else {
+        campo.className = 'input-invalido';
+        status.className = 'doc-status erro';
+        status.innerText = '✕ CNPJ inválido (verifique os dígitos)';
+      }
+    }
+    renderizarContrato();
+  }
+
+  function tratarRgIe(prefixo) {
+    const tipo = document.getElementById(prefixo + 'Tipo').value;
+    const campo = document.getElementById(prefixo + 'Rg');
+    const status = document.getElementById('statusRg' + prefixo.toUpperCase());
+    let raw = campo.value.toUpperCase();
+
+    if (tipo === 'PF') {
+      let limpo = raw.replace(/[^0-9X]/g, '').slice(0, 9);
+      if (limpo.length >= 8) {
+        campo.value = limpo.replace(/^(\d{2})(\d{3})(\d{3})([0-9X]{1})$/, '$1.$2.$3-$4');
+        campo.className = 'input-valido';
+        status.className = 'doc-status ok';
+        status.innerText = '✓ RG formatado';
+      } else if (limpo.length > 0) {
+        campo.value = limpo;
+        campo.className = '';
+        status.className = 'doc-status';
+        status.innerText = 'Informe o RG completo';
+      } else {
+        campo.className = '';
+        status.innerText = '';
+      }
+    } else {
+      if (raw.includes('ISENT')) {
+        campo.value = 'ISENTO';
+        campo.className = 'input-valido';
+        status.className = 'doc-status ok';
+        status.innerText = '✓ Isento de IE';
+      } else {
+        let nums = raw.replace(/\D/g, '').slice(0, 12);
+        if (nums.length === 12) {
+          campo.value = nums.replace(/^(\d{3})(\d{3})(\d{3})(\d{3})$/, '$1.$2.$3.$4');
+          campo.className = 'input-valido';
+          status.className = 'doc-status ok';
+          status.innerText = '✓ IE formatada';
+        } else if (nums.length >= 8) {
+          campo.value = nums;
+          campo.className = 'input-valido';
+          status.className = 'doc-status ok';
+          status.innerText = '✓ IE preenchida';
+        } else if (nums.length > 0) {
+          campo.value = nums;
+          campo.className = '';
+          status.className = 'doc-status';
+          status.innerText = 'Digite a IE ou "Isento"';
+        } else {
+          campo.className = '';
+          status.innerText = '';
+        }
+      }
+    }
+    renderizarContrato();
+  }
 
   const camposPorTipo = {
     servicos: `
@@ -399,7 +591,8 @@
     const end = document.getElementById(prefixo + 'End').value.trim() || '[ENDEREÇO COMPLETO COM CEP]';
 
     if (tipo === 'PJ') {
-      return `<strong>${nome}</strong>, pessoa jurídica de direito privado, inscrita no CNPJ sob o nº <strong>${doc}</strong>, com sede em ${end}, neste ato representada na forma de seu contrato social, doravante denominada simplesmente <strong>${papel}</strong>`;
+      const ieTexto = rg !== '00.000.000-0' ? `, Inscrição Estadual ${rg}` : '';
+      return `<strong>${nome}</strong>, pessoa jurídica de direito privado, inscrita no CNPJ sob o nº <strong>${doc}</strong>${ieTexto}, com sede em ${end}, neste ato representada na forma de seu contrato social, doravante denominada simplesmente <strong>${papel}</strong>`;
     }
     return `<strong>${nome}</strong>, ${qual}, portador(a) da cédula de identidade RG nº ${rg} e inscrito(a) no CPF sob o nº <strong>${doc}</strong>, residente e domiciliado(a) em ${end}, doravante denominado(a) simplesmente <strong>${papel}</strong>`;
   }
@@ -554,6 +747,24 @@
   }
 
   async function abrirCheckout() {
+    // Bloqueia se algum CPF ou CNPJ digitado estiver matematicamente inválido
+    for (const p of ['p1', 'p2']) {
+      const tipo = document.getElementById(p + 'Tipo').value;
+      const docLimpo = document.getElementById(p + 'Doc').value.replace(/\D/g, '');
+      if (docLimpo.length > 0) {
+        if (tipo === 'PF' && !validarCPF(docLimpo)) {
+          alert(`O CPF informado na Parte ${p === 'p1' ? '1' : '2'} é inválido. Corrija antes de gerar o documento oficial.`);
+          document.getElementById(p + 'Doc').focus();
+          return;
+        }
+        if (tipo === 'PJ' && !validarCNPJ(docLimpo)) {
+          alert(`O CNPJ informado na Parte ${p === 'p1' ? '1' : '2'} é inválido. Corrija antes de gerar o documento oficial.`);
+          document.getElementById(p + 'Doc').focus();
+          return;
+        }
+      }
+    }
+
     document.getElementById('modalCheckout').style.display = 'flex';
     if (!mpPublicKey) await carregarConfig();
     if (!mpPublicKey) {
