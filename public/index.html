@@ -78,10 +78,16 @@
       background: #ef4444; color: #fff; border: none; border-radius: 5px;
       padding: 6px 10px; cursor: pointer; font-weight: bold;
     }
+    .btn-revisar {
+      width: 100%; background: #eff6ff; color: var(--accent); border: 1px solid #93c5fd;
+      padding: 10px; font-size: 0.9rem; font-weight: 700; border-radius: 8px;
+      cursor: pointer; margin-top: 8px; transition: 0.2s;
+    }
+    .btn-revisar:hover { background: #dbeafe; }
     .btn-primary {
       width: 100%; background: var(--success); color: #fff; border: none; padding: 14px;
       font-size: 1rem; font-weight: 700; border-radius: 8px; cursor: pointer;
-      margin-top: 14px; transition: 0.2s;
+      margin-top: 10px; transition: 0.2s;
     }
     .btn-primary:hover { background: #047857; }
     .preview-wrapper {
@@ -161,7 +167,7 @@
       </div>
     </div>
     <label id="labelNomeP1">Nome Completo do(a) Contratante</label>
-    <input type="text" id="p1Nome" placeholder="Ex: João da Silva / Empresa Ltda" oninput="renderizarContrato()" />
+    <input type="text" id="p1Nome" lang="pt-BR" spellcheck="true" placeholder="Ex: João da Silva / Empresa Ltda" oninput="renderizarContrato()" />
     <div class="row">
       <div>
         <label id="labelRgP1">RG</label>
@@ -170,11 +176,11 @@
       </div>
       <div>
         <label>Nacionalidade / Estado Civil</label>
-        <input type="text" id="p1Qual" placeholder="Brasileiro(a), Casado(a)" oninput="renderizarContrato()" />
+        <input type="text" id="p1Qual" lang="pt-BR" spellcheck="true" placeholder="Brasileiro(a), Casado(a)" oninput="renderizarContrato()" />
       </div>
     </div>
     <label>Endereço Completo com CEP</label>
-    <input type="text" id="p1End" placeholder="Rua Exemplo, 123, Bairro, Cidade - UF, CEP 00000-000" oninput="renderizarContrato()" />
+    <input type="text" id="p1End" lang="pt-BR" spellcheck="true" placeholder="Rua Exemplo, 123, Bairro, Cidade - UF, CEP 00000-000" oninput="renderizarContrato()" />
 
     <div class="section-title" id="tituloSecaoP2">3. Contratado(a)</div>
     <div class="row">
@@ -192,7 +198,7 @@
       </div>
     </div>
     <label id="labelNomeP2">Nome Completo do(a) Contratado(a)</label>
-    <input type="text" id="p2Nome" placeholder="Ex: Maria Oliveira / Comércio ME" oninput="renderizarContrato()" />
+    <input type="text" id="p2Nome" lang="pt-BR" spellcheck="true" placeholder="Ex: Maria Oliveira / Comércio ME" oninput="renderizarContrato()" />
     <div class="row">
       <div>
         <label id="labelRgP2">RG</label>
@@ -201,11 +207,11 @@
       </div>
       <div>
         <label>Nacionalidade / Estado Civil</label>
-        <input type="text" id="p2Qual" placeholder="Brasileiro(a), Solteiro(a)" oninput="renderizarContrato()" />
+        <input type="text" id="p2Qual" lang="pt-BR" spellcheck="true" placeholder="Brasileiro(a), Solteiro(a)" oninput="renderizarContrato()" />
       </div>
     </div>
     <label>Endereço Completo com CEP</label>
-    <input type="text" id="p2End" placeholder="Av. Principal, 456, Centro, Cidade - UF, CEP 00000-000" oninput="renderizarContrato()" />
+    <input type="text" id="p2End" lang="pt-BR" spellcheck="true" placeholder="Av. Principal, 456, Centro, Cidade - UF, CEP 00000-000" oninput="renderizarContrato()" />
 
     <div class="section-title">4. Objeto, Valores e Condições</div>
     <div id="camposEspecificos"></div>
@@ -217,18 +223,18 @@
       </div>
       <div>
         <label>Forma de Pagamento</label>
-        <input type="text" id="formaPagamento" placeholder="Ex: Via Pix até o dia 05" oninput="renderizarContrato()" />
+        <input type="text" id="formaPagamento" lang="pt-BR" spellcheck="true" placeholder="Ex: Via Pix até o dia 05" oninput="renderizarContrato()" />
       </div>
     </div>
 
     <div class="row">
       <div>
         <label>Prazo / Vigência</label>
-        <input type="text" id="prazoContrato" placeholder="Ex: 12 meses / 30 dias" oninput="renderizarContrato()" />
+        <input type="text" id="prazoContrato" lang="pt-BR" spellcheck="true" placeholder="Ex: 12 meses / 30 dias" oninput="renderizarContrato()" />
       </div>
       <div>
         <label>Cidade do Foro e Assinatura</label>
-        <input type="text" id="cidadeForo" placeholder="São Paulo - SP" oninput="renderizarContrato()" />
+        <input type="text" id="cidadeForo" lang="pt-BR" spellcheck="true" placeholder="São Paulo - SP" oninput="renderizarContrato()" />
       </div>
     </div>
 
@@ -256,6 +262,11 @@
       <input type="file" id="inputAnexos" multiple accept="image/jpeg,image/png,image/webp,application/pdf" onchange="adicionarAnexos(event)" />
       <div id="listaAnexos" class="anexo-list"></div>
     </div>
+
+    <button type="button" class="btn-revisar" onclick="revisarOrtografiaTexto()">
+      ✨ Revisar Ortografia e Formatar Textos Automaticamente
+    </button>
+    <small id="statusRevisao" style="display:block; text-align:center; font-size:0.76rem; color:#1d4ed8; margin-top:4px;"></small>
 
     <button class="btn-primary" onclick="abrirCheckout()">
       Gerar PDF Oficial Limpo + Anexos (R$ 14,90)
@@ -303,6 +314,76 @@
   let anexos = [];
   let mpPublicKey = '';
   let intervalStatus = null;
+
+  // --- CORRETOR ORTOGRÁFICO E HIGIENIZAÇÃO DE TEXTO ---
+  const dicionarioCorrecoes = [
+    [/\bnao\b/gi, 'não'], [/\bsao\b/gi, 'são'], [/\bestao\b/gi, 'estão'],
+    [/\bsera\b/gi, 'será'], [/\bserao\b/gi, 'serão'], [/\bja\b/gi, 'já'],
+    [/\bate\b/gi, 'até'], [/\bso\b/gi, 'só'], [/\bmes\b/gi, 'mês'],
+    [/\bmeses\b/gi, 'meses'], [/\bnumero\b/gi, 'número'], [/\bendereco\b/gi, 'endereço'],
+    [/\bimovel\b/gi, 'imóvel'], [/\bimoveis\b/gi, 'imóveis'], [/\bveiculo\b/gi, 'veículo'],
+    [/\bveiculos\b/gi, 'veículos'], [/\bservico\b/gi, 'serviço'], [/\bservicos\b/gi, 'serviços'],
+    [/\bmanutencao\b/gi, 'manutenção'], [/\binstalacao\b/gi, 'instalação'],
+    [/\bconstrucao\b/gi, 'construção'], [/\breforma\b/gi, 'reforma'],
+    [/\blocacao\b/gi, 'locação'], [/\bcondominio\b/gi, 'condomínio'],
+    [/\btransferencia\b/gi, 'transferência'], [/\bproprietario\b/gi, 'proprietário'],
+    [/\binquilino\b/gi, 'inquilino'], [/\bdivida\b/gi, 'dívida'],
+    [/\bcredito\b/gi, 'crédito'], [/\bdebito\b/gi, 'débito'],
+    [/\bclausula\b/gi, 'cláusula'], [/\brescisao\b/gi, 'rescisão'],
+    [/\bobservacao\b/gi, 'observação'], [/\bobservacoes\b/gi, 'observações'],
+    [/\bdescricao\b/gi, 'descrição'], [/\bdocumentacao\b/gi, 'documentação'],
+    [/\bcomprovante\b/gi, 'comprovante'], [/\btecnico\b/gi, 'técnico'],
+    [/\btecnica\b/gi, 'técnica'], [/\beletrica\b/gi, 'elétrica'],
+    [/\bhidraulica\b/gi, 'hidráulica'], [/\bcomercial\b/gi, 'comercial'],
+    [/\bresidencial\b/gi, 'residencial'], [/\barea\b/gi, 'área'],
+    [/\bmatricula\b/gi, 'matrícula'], [/\bcartorio\b/gi, 'cartório'],
+    [/\ba vista\b/gi, 'à vista'], [/\ba prazo\b/gi, 'à prazo'],
+    [/\bpublico\b/gi, 'público'], [/\bprivado\b/gi, 'privado']
+  ];
+
+  function aplicarCorretorEmTexto(texto) {
+    if (!texto) return texto;
+    let limpo = texto.replace(/\s{2,}/g, ' ').trim();
+    limpo = limpo.replace(/\s+([,.;:!?])/g, '$1');
+    limpo = limpo.replace(/([,.;:!?])([^\s\d])/g, '$1 $2');
+
+    dicionarioCorrecoes.forEach(([regex, substituto]) => {
+      limpo = limpo.replace(regex, (match) => {
+        if (match === match.toUpperCase()) return substituto.toUpperCase();
+        if (match[0] === match[0].toUpperCase()) {
+          return substituto.charAt(0).toUpperCase() + substituto.slice(1);
+        }
+        return substituto;
+      });
+    });
+
+    // Primeira letra maiúscula após ponto final e no início do parágrafo
+    limpo = limpo.replace(/(^\s*[a-zà-ú])|([.!?]\s+[a-zà-ú])/g, (m) => m.toUpperCase());
+    return limpo;
+  }
+
+  function revisarOrtografiaTexto() {
+    const idsTexto = ['p1Nome', 'p1Qual', 'p1End', 'p2Nome', 'p2Qual', 'p2End', 'detalheObjeto', 'formaPagamento', 'prazoContrato', 'cidadeForo'];
+    let alteracoes = 0;
+
+    idsTexto.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.value.trim()) {
+        const antes = el.value;
+        const depois = aplicarCorretorEmTexto(antes);
+        if (antes !== depois) {
+          el.value = depois;
+          alteracoes++;
+        }
+      }
+    });
+
+    renderizarContrato();
+    const aviso = document.getElementById('statusRevisao');
+    aviso.innerText = alteracoes > 0
+      ? `✓ Revisão concluída: ${alteracoes} campo(s) ajustado(s) e acentuado(s)!`
+      : '✓ Nenhum erro ortográfico ou de pontuação encontrado nos campos.';
+  }
 
   // --- VALIDADORES MATEMÁTICOS DE CPF E CNPJ ---
   function validarCPF(cpf) {
@@ -487,11 +568,11 @@
   const camposPorTipo = {
     servicos: `
       <label>Descrição Detalhada dos Serviços Contratados</label>
-      <textarea id="detalheObjeto" rows="3" placeholder="Ex: Desenvolvimento de website institucional, configuração de hospedagem e suporte técnico..." oninput="renderizarContrato()"></textarea>
+      <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="3" placeholder="Ex: Desenvolvimento de website institucional, configuração de hospedagem e suporte técnico..." oninput="renderizarContrato()"></textarea>
     `,
     locacao: `
       <label>Endereço Completo e Descrição do Imóvel Locado</label>
-      <textarea id="detalheObjeto" rows="2" placeholder="Ex: Imóvel residencial situado na Rua..., contendo 2 dormitórios, sala, cozinha e garagem." oninput="renderizarContrato()"></textarea>
+      <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="2" placeholder="Ex: Imóvel residencial situado na Rua..., contendo 2 dormitórios, sala, cozinha e garagem." oninput="renderizarContrato()"></textarea>
       <div class="row">
         <div>
           <label>Modalidade de Garantia</label>
@@ -513,15 +594,15 @@
     `,
     veiculo: `
       <label>Dados Completos do Veículo (Marca, Modelo, Ano, Cor, Placa, RENAVAM e Chassi)</label>
-      <textarea id="detalheObjeto" rows="3" placeholder="Ex: Veículo Marca/Modelo..., Ano/Modelo 2022/2023, Cor Prata, Placa ABC-1D23, RENAVAM 00000000000, Chassi 9BW..." oninput="renderizarContrato()"></textarea>
+      <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="3" placeholder="Ex: Veículo Marca/Modelo..., Ano/Modelo 2022/2023, Cor Prata, Placa ABC-1D23, RENAVAM 00000000000, Chassi 9BW..." oninput="renderizarContrato()"></textarea>
     `,
     imovel: `
       <label>Descrição Registral do Imóvel (Endereço, Área, Matrícula e Cartório)</label>
-      <textarea id="detalheObjeto" rows="3" placeholder="Ex: Lote/Apartamento situado na Rua..., objeto da Matrícula nº 00.000 do Cartório de Registro de Imóveis..." oninput="renderizarContrato()"></textarea>
+      <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="3" placeholder="Ex: Lote/Apartamento situado na Rua..., objeto da Matrícula nº 00.000 do Cartório de Registro de Imóveis..." oninput="renderizarContrato()"></textarea>
     `,
     divida: `
       <label>Origem da Dívida e Condições de Parcelamento</label>
-      <textarea id="detalheObjeto" rows="3" placeholder="Ex: Débito oriundo de fornecimento de mercadorias/serviços, a ser quitado em 06 parcelas mensais..." oninput="renderizarContrato()"></textarea>
+      <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="3" placeholder="Ex: Débito oriundo de fornecimento de mercadorias/serviços, a ser quitado em 06 parcelas mensais..." oninput="renderizarContrato()"></textarea>
     `
   };
 
@@ -570,7 +651,7 @@
     container.innerHTML = anexos.map((a, idx) => `
       <div class="anexo-item">
         <span style="font-size:0.8rem; font-weight:700; color:#1e40af;">Anexo ${idx + 1}:</span>
-        <input type="text" value="${a.titulo}" onchange="anexos[${idx}].titulo = this.value; renderizarContrato();" />
+        <input type="text" lang="pt-BR" spellcheck="true" value="${a.titulo}" onchange="anexos[${idx}].titulo = this.value; renderizarContrato();" />
         <button class="btn-remove" onclick="removerAnexo(${idx})">✕</button>
       </div>
     `).join('');
@@ -747,7 +828,6 @@
   }
 
   async function abrirCheckout() {
-    // Bloqueia se algum CPF ou CNPJ digitado estiver matematicamente inválido
     for (const p of ['p1', 'p2']) {
       const tipo = document.getElementById(p + 'Tipo').value;
       const docLimpo = document.getElementById(p + 'Doc').value.replace(/\D/g, '');
