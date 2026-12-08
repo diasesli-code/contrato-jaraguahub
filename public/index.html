@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ContratoPro — Gerador de Contratos Profissionais com Anexos | Jaraguá Hub</title>
-  <meta name="description" content="Crie contratos jurídicos completos em PDF A4 (Locação, Serviços, Veículos, Imóveis e Confissão de Dívida) com assinatura digital na tela e anexos." />
+  <meta name="description" content="Crie contratos jurídicos completos em PDF A4 (Locação, Serviços, Veículos, Imóveis e Confissão de Dívida) com busca automática de CEP, assinatura digital e anexos." />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8825698523285344" crossorigin="anonymous"></script>
   <script src="https://sdk.mercadopago.com/js/v2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -31,7 +31,7 @@
     header a { color: #cbd5e1; text-decoration: none; font-size: 0.9rem; }
     .container {
       max-width: 1420px; margin: 20px auto; padding: 0 16px;
-      display: grid; grid-template-columns: 480px 1fr; gap: 24px; align-items: start;
+      display: grid; grid-template-columns: 490px 1fr; gap: 24px; align-items: start;
     }
     @media (max-width: 1024px) { .container { grid-template-columns: 1fr; } }
     .panel {
@@ -58,6 +58,7 @@
     .doc-status.ok { color: var(--success); }
     .doc-status.erro { color: var(--danger); }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-cep { display: grid; grid-template-columns: 155px 1fr; gap: 10px; }
     .checkbox-group { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
     .checkbox-item {
       display: flex; align-items: center; gap: 8px; font-size: 0.86rem; cursor: pointer;
@@ -180,6 +181,7 @@
       <option value="divida">Instrumento de Confissão de Dívida e Parcelamento</option>
     </select>
 
+    <!-- PARTE 1 -->
     <div class="section-title" id="tituloSecaoP1">2. Contratante</div>
     <div class="row">
       <div>
@@ -208,9 +210,22 @@
         <input type="text" id="p1Qual" lang="pt-BR" spellcheck="true" placeholder="Brasileiro(a), Casado(a)" oninput="renderizarContrato()" />
       </div>
     </div>
-    <label>Endereço Completo com CEP</label>
-    <input type="text" id="p1End" lang="pt-BR" spellcheck="true" placeholder="Rua Exemplo, 123, Bairro, Cidade - UF, CEP 00000-000" oninput="renderizarContrato()" />
 
+    <div class="row-cep">
+      <div>
+        <label>CEP (Busca Auto)</label>
+        <input type="text" id="p1Cep" placeholder="00000-000" maxlength="9" oninput="buscarCep('p1')" />
+        <small id="statusCepP1" class="doc-status"></small>
+      </div>
+      <div>
+        <label>Número e Complemento</label>
+        <input type="text" id="p1Num" lang="pt-BR" placeholder="Ex: 123, Apto 4" oninput="montarEndereco('p1')" />
+      </div>
+    </div>
+    <label>Endereço Completo (Preenchido pelo CEP)</label>
+    <input type="text" id="p1End" lang="pt-BR" spellcheck="true" placeholder="Digite o CEP acima ou preencha o endereço..." oninput="renderizarContrato()" />
+
+    <!-- PARTE 2 -->
     <div class="section-title" id="tituloSecaoP2">3. Contratado(a)</div>
     <div class="row">
       <div>
@@ -239,9 +254,22 @@
         <input type="text" id="p2Qual" lang="pt-BR" spellcheck="true" placeholder="Brasileiro(a), Solteiro(a)" oninput="renderizarContrato()" />
       </div>
     </div>
-    <label>Endereço Completo com CEP</label>
-    <input type="text" id="p2End" lang="pt-BR" spellcheck="true" placeholder="Av. Principal, 456, Centro, Cidade - UF, CEP 00000-000" oninput="renderizarContrato()" />
 
+    <div class="row-cep">
+      <div>
+        <label>CEP (Busca Auto)</label>
+        <input type="text" id="p2Cep" placeholder="00000-000" maxlength="9" oninput="buscarCep('p2')" />
+        <small id="statusCepP2" class="doc-status"></small>
+      </div>
+      <div>
+        <label>Número e Complemento</label>
+        <input type="text" id="p2Num" lang="pt-BR" placeholder="Ex: 456, Sala 2" oninput="montarEndereco('p2')" />
+      </div>
+    </div>
+    <label>Endereço Completo (Preenchido pelo CEP)</label>
+    <input type="text" id="p2End" lang="pt-BR" spellcheck="true" placeholder="Digite o CEP acima ou preencha o endereço..." oninput="renderizarContrato()" />
+
+    <!-- OBJETO -->
     <div class="section-title">4. Objeto, Valores e Condições</div>
     <div id="camposEspecificos"></div>
 
@@ -366,9 +394,107 @@
   let mpPublicKey = '';
   let intervalStatus = null;
   let assinaturasData = { p1: '', p2: '' };
+  let dadosCepCache = { p1: null, p2: null, imovel: null };
 
-  // Gera um código único por sessão para o rodapé de integridade
   const codigoDocumento = 'JH-' + Math.floor(1000 + Math.random() * 9000) + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+
+  // --- BUSCA AUTOMÁTICA DE CEP (VIACEP) ---
+  async function buscarCep(alvo) {
+    const suf = alvo.charAt(0).toUpperCase() + alvo.slice(1);
+    const campoCep = document.getElementById(alvo + 'Cep');
+    const status = document.getElementById('statusCep' + suf);
+    if (!campoCep) return;
+
+    let digits = campoCep.value.replace(/\D/g, '').slice(0, 8);
+    campoCep.value = digits.length > 5 ? digits.slice(0, 5) + '-' + digits.slice(5) : digits;
+
+    if (digits.length < 8) {
+      campoCep.className = '';
+      if (status) status.innerText = digits.length > 0 ? `Digitando CEP (${digits.length}/8)...` : '';
+      return;
+    }
+
+    if (status) {
+      status.className = 'doc-status';
+      status.innerText = 'Buscando endereço...';
+    }
+
+    try {
+      const resp = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+      const data = await resp.json();
+
+      if (data.erro) {
+        campoCep.className = 'input-invalido';
+        if (status) {
+          status.className = 'doc-status erro';
+          status.innerText = '✕ CEP não encontrado';
+        }
+        dadosCepCache[alvo] = null;
+        return;
+      }
+
+      campoCep.className = 'input-valido';
+      if (status) {
+        status.className = 'doc-status ok';
+        status.innerText = '✓ Endereço localizado';
+      }
+
+      dadosCepCache[alvo] = {
+        logradouro: data.logradouro || '',
+        bairro: data.bairro || '',
+        localidade: data.localidade || '',
+        uf: data.uf || '',
+        cep: campoCep.value
+      };
+
+      // Preenche a cidade do foro automaticamente na primeira busca válida
+      const campoForo = document.getElementById('cidadeForo');
+      if (campoForo && !campoForo.value.trim() && data.localidade && data.uf) {
+        campoForo.value = `${data.localidade} - ${data.uf}`;
+      }
+
+      montarEndereco(alvo);
+
+      // Move o foco automaticamente para o campo Número
+      const campoNum = document.getElementById(alvo + 'Num');
+      if (campoNum) campoNum.focus();
+    } catch (e) {
+      if (status) {
+        status.className = 'doc-status erro';
+        status.innerText = 'Erro ao consultar CEP';
+      }
+    }
+  }
+
+  function montarEndereco(alvo) {
+    const info = dadosCepCache[alvo];
+    const num = (document.getElementById(alvo + 'Num')?.value || '').trim();
+    if (!info) {
+      renderizarContrato();
+      return;
+    }
+
+    const numTexto = num ? `, nº ${num}` : ', nº S/N';
+    const ruaParte = info.logradouro ? `${info.logradouro}${numTexto}` : `Nº ${num || 'S/N'}`;
+    const bairroParte = info.bairro ? `, ${info.bairro}` : '';
+    const enderecoCompleto = `${ruaParte}${bairroParte}, ${info.localidade} - ${info.uf}, CEP ${info.cep}`;
+
+    if (alvo === 'imovel') {
+      const campoObj = document.getElementById('detalheObjeto');
+      if (campoObj) {
+        const atual = campoObj.value;
+        const prefixoImovel = `Imóvel situado na ${enderecoCompleto}`;
+        if (!atual.trim() || atual.startsWith('Imóvel situado na ')) {
+          const complementoDesc = atual.includes(' — ') ? ' — ' + atual.split(' — ').slice(1).join(' — ') : '';
+          campoObj.value = prefixoImovel + complementoDesc;
+        }
+      }
+    } else {
+      const campoEnd = document.getElementById(alvo + 'End');
+      if (campoEnd) campoEnd.value = enderecoCompleto;
+    }
+    renderizarContrato();
+  }
 
   // --- QUADROS DE ASSINATURA DIGITAL (CANVAS) ---
   function inicializarCanvasAssinatura(parte, canvasId) {
@@ -688,8 +814,19 @@
       <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="3" placeholder="Ex: Desenvolvimento de website institucional, configuração de hospedagem e suporte técnico..." oninput="renderizarContrato()"></textarea>
     `,
     locacao: `
+      <div class="row-cep">
+        <div>
+          <label>CEP do Imóvel</label>
+          <input type="text" id="imovelCep" placeholder="00000-000" maxlength="9" oninput="buscarCep('imovel')" />
+          <small id="statusCepImovel" class="doc-status"></small>
+        </div>
+        <div>
+          <label>Número / Apto</label>
+          <input type="text" id="imovelNum" lang="pt-BR" placeholder="Ex: 100, Bloco B" oninput="montarEndereco('imovel')" />
+        </div>
+      </div>
       <label>Endereço Completo e Descrição do Imóvel Locado</label>
-      <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="2" placeholder="Ex: Imóvel residencial situado na Rua..., contendo 2 dormitórios, sala, cozinha e garagem." oninput="renderizarContrato()"></textarea>
+      <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="2" placeholder="Digite o CEP do imóvel acima ou descreva: Imóvel residencial contendo 2 dormitórios..." oninput="renderizarContrato()"></textarea>
       <div class="row">
         <div>
           <label>Modalidade de Garantia</label>
@@ -714,8 +851,19 @@
       <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="3" placeholder="Ex: Veículo Marca/Modelo..., Ano/Modelo 2022/2023, Cor Prata, Placa ABC-1D23, RENAVAM 00000000000, Chassi 9BW..." oninput="renderizarContrato()"></textarea>
     `,
     imovel: `
+      <div class="row-cep">
+        <div>
+          <label>CEP do Imóvel</label>
+          <input type="text" id="imovelCep" placeholder="00000-000" maxlength="9" oninput="buscarCep('imovel')" />
+          <small id="statusCepImovel" class="doc-status"></small>
+        </div>
+        <div>
+          <label>Número / Lote</label>
+          <input type="text" id="imovelNum" lang="pt-BR" placeholder="Ex: 250, Lote 12" oninput="montarEndereco('imovel')" />
+        </div>
+      </div>
       <label>Descrição Registral do Imóvel (Endereço, Área, Matrícula e Cartório)</label>
-      <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="3" placeholder="Ex: Lote/Apartamento situado na Rua..., objeto da Matrícula nº 00.000 do Cartório de Registro de Imóveis..." oninput="renderizarContrato()"></textarea>
+      <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="3" placeholder="Digite o CEP acima ou informe endereço, área e Matrícula nº 00.000 do Cartório..." oninput="renderizarContrato()"></textarea>
     `,
     divida: `
       <label>Origem da Dívida e Condições de Parcelamento</label>
