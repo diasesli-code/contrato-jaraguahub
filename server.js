@@ -10,7 +10,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const MP_ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN || '';
 const MP_PUBLIC_KEY = process.env.MP_PUBLIC_KEY || '';
-const VALOR_CONTRATO = 14.90;
+const VALOR_CONTRATO = 7.90;
 
 const client = MP_ACCESS_TOKEN ? new MercadoPagoConfig({ accessToken: MP_ACCESS_TOKEN }) : null;
 
