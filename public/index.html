@@ -346,10 +346,10 @@
     </button>
     <small id="statusRevisao" style="display:block; text-align:center; font-size:0.76rem; color:#1d4ed8; margin-top:4px;"></small>
 
-    <button class="btn-primary" onclick="abrirCheckout()">
+    <button id="btnGerarPrincipal" class="btn-primary" onclick="abrirCheckout()">
       Gerar PDF Oficial Limpo + Anexos (R$ 7,90)
     </button>
- <div style="margin-top: 12px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; display: flex; align-items: center; gap: 10px; font-size: 0.78rem; color: #475569; line-height: 1.45;">
+    <div style="margin-top: 12px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; display: flex; align-items: center; gap: 10px; font-size: 0.78rem; color: #475569; line-height: 1.45;">
       <span style="font-size: 1.1rem;">🔒</span>
       <span>
         <strong>Privacidade LGPD:</strong> Seus documentos anexados e assinaturas são processados localmente no navegador e <strong>nunca ficam salvos</strong> em servidores.
@@ -397,13 +397,14 @@
 <script>
   let anexos = [];
   let mpPublicKey = '';
+  let modoGratuitoAtivo = false;
   let intervalStatus = null;
   let assinaturasData = { p1: '', p2: '' };
   let dadosCepCache = { p1: null, p2: null, imovel: null };
 
   const codigoDocumento = 'JH-' + Math.floor(1000 + Math.random() * 9000) + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
 
- // --- BUSCA AUTOMÁTICA DE DADOS DA EMPRESA + INSCRIÇÃO ESTADUAL POR CNPJ ---
+  // --- BUSCA AUTOMÁTICA DE DADOS DA EMPRESA + INSCRIÇÃO ESTADUAL POR CNPJ ---
   async function consultarCnpjReceita(prefixo, cnpjLimpo) {
     const status = document.getElementById('statusDoc' + prefixo.toUpperCase());
     status.className = 'doc-status';
@@ -1226,6 +1227,14 @@
       const res = await fetch('/api/config');
       const data = await res.json();
       mpPublicKey = data.publicKey;
+      modoGratuitoAtivo = Boolean(data.modoGratuito);
+
+      const btn = document.getElementById('btnGerarPrincipal');
+      if (btn) {
+        btn.innerText = modoGratuitoAtivo
+          ? 'Gerar PDF Oficial Limpo + Anexos (Grátis • Período de Teste)'
+          : 'Gerar PDF Oficial Limpo + Anexos (R$ 7,90)';
+      }
     } catch (e) { console.error(e); }
   }
 
@@ -1247,8 +1256,17 @@
       }
     }
 
+    // Garante que leu a configuração mais recente do EasyPanel
+    await carregarConfig();
+
+    // === MÁSCARA DE MODO GRATUITO ===
+    if (modoGratuitoAtivo) {
+      await gerarPdfCompletoComAnexos();
+      return;
+    }
+    // === FIM DA MÁSCARA ===
+
     document.getElementById('modalCheckout').style.display = 'flex';
-    if (!mpPublicKey) await carregarConfig();
     if (!mpPublicKey) {
       alert('Configure MP_PUBLIC_KEY e MP_ACCESS_TOKEN nas variáveis de ambiente do Easypanel.');
       return;
