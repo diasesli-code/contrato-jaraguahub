@@ -1,96 +1,118 @@
 const express = require('express');
-const cors = require('cors');
 const path = require('path');
 const { MercadoPagoConfig, Payment } = require('mercadopago');
 
 const app = express();
-app.use(cors());
+const PORT = process.env.PORT || 80;
+
+const MP_PUBLIC_KEY = process.env.MP_PUBLIC_KEY || '';
+const MP_ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN || '';
+const MODO_GRATUITO = String(process.env.MODO_GRATUITO || 'false').toLowerCase() === 'true';
+
+let mpClient = null;
+if (MP_ACCESS_TOKEN) {
+  mpClient = new MercadoPagoConfig({ accessToken: MP_ACCESS_TOKEN });
+}
+
 app.use(express.json({ limit: '5mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-const MP_ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN || '';
-const MP_PUBLIC_KEY = process.env.MP_PUBLIC_KEY || '';
-const MODO_GRATUITO = process.env.MODO_GRATUITO === 'true';
-const VALOR_CONTRATO = MODO_GRATUITO ? 0 : 7.90;
+// --- ARMAZENAMENTO TEMPORÁRIO EM MEMÓRIA (24H) PARA ASSINATURA REMOTA ---
+const linksRemotos = new Map();
 
-const client = MP_ACCESS_TOKEN ? new MercadoPagoConfig({ accessToken: MP_ACCESS_TOKEN }) : null;
+setInterval(() => {
+  const agora = Date.now();
+  for (const [id, item] of linksRemotos.entries()) {
+    if (agora > item.expiraEm) linksRemotos.delete(id);
+  }
+}, 30 * 60 * 1000);
 
-app.get('/ads.txt', (req, res) => {
-  res.type('text/plain');
-  res.send('google.com, pub-8825698523285344, DIRECT, f08c47fec0942fa0\n');
+app.post('/api/compartilhar', (req, res) => {
+  try {
+    const id = Math.random().toString(36).substring(2, 8).toUpperCase();
+    linksRemotos.set(id, {
+      dados: req.body,
+      expiraEm: Date.now() + 24 * 60 * 60 * 1000
+    });
+    res.json({ id });
+  } catch (e) {
+    res.status(500).json({ erro: 'Falha ao gerar link remoto' });
+  }
 });
 
+app.get('/api/compartilhar/:id', (req, res) => {
+  const id = (req.params.id || '').toUpperCase();
+  const item = linksRemotos.get(id);
+  if (!item || Date.now() > item.expiraEm) {
+    linksRemotos.delete(id);
+    return res.status(404).json({ erro: 'Link expirado ou inválido' });
+  }
+  res.json(item.dados);
+});
+
+// --- CONFIGURAÇÃO E PAGAMENTO MERCADO PAGO ---
 app.get('/api/config', (req, res) => {
   res.json({
     publicKey: MP_PUBLIC_KEY,
-    valor: VALOR_CONTRATO,
+    valor: MODO_GRATUITO ? 0 : 7.90,
     modoGratuito: MODO_GRATUITO
   });
 });
 
 app.post('/api/criar-pagamento', async (req, res) => {
+  if (MODO_GRATUITO) {
+    return res.json({ status: 'approved', id: 'gratis-' + Date.now() });
+  }
+  if (!mpClient) {
+    return res.status(500).json({ erro: 'Mercado Pago não configurado no servidor.' });
+  }
+
   try {
-    // Máscara de gratuidade controlada pelo EasyPanel
-    if (MODO_GRATUITO) {
-      return res.json({
-        id: 'teste-gratuito-' + Date.now(),
-        status: 'approved',
-        status_detail: 'accredited',
-        qr_code: null,
-        qr_code_base64: null
-      });
-    }
+    const { formData, email } = req.body;
+    const payment = new Payment(mpClient);
 
-    if (!client) {
-      return res.status(500).json({ error: 'Chaves do Mercado Pago não configuradas no Easypanel.' });
-    }
-    const { formData, email, nome } = req.body;
-    const payment = new Payment(client);
-
-    const paymentData = {
-      transaction_amount: VALOR_CONTRATO,
-      description: 'Contrato Profissional A4 com Anexos - Jaragua Hub',
+    const body = {
+      transaction_amount: 7.90,
+      description: 'ContratoPro A4 Oficial - Jaraguá Hub',
       payment_method_id: formData.payment_method_id,
       payer: {
-        email: email || formData.payer?.email || 'cliente@jaraguahub.com.br',
-        first_name: nome || 'Cliente'
+        email: email || formData?.payer?.email || 'cliente@jaraguahub.com.br',
+        identification: formData?.payer?.identification
       }
     };
 
-    if (formData.token) paymentData.token = formData.token;
-    if (formData.installments) paymentData.installments = Number(formData.installments);
-    if (formData.issuer_id) paymentData.issuer_id = formData.issuer_id;
-    if (formData.payer?.identification) {
-      paymentData.payer.identification = formData.payer.identification;
-    }
+    if (formData.token) body.token = formData.token;
+    if (formData.installments) body.installments = Number(formData.installments);
+    if (formData.issuer_id) body.issuer_id = formData.issuer_id;
 
-    const result = await payment.create({ body: paymentData });
+    const result = await payment.create({ body });
 
     res.json({
       id: result.id,
       status: result.status,
-      status_detail: result.status_detail,
       qr_code: result.point_of_interaction?.transaction_data?.qr_code || null,
       qr_code_base64: result.point_of_interaction?.transaction_data?.qr_code_base64 || null
     });
-  } catch (error) {
-    console.error('Erro Mercado Pago:', error);
-    res.status(500).json({ error: 'Erro ao processar pagamento', detalhes: error.message });
+  } catch (err) {
+    console.error('Erro Mercado Pago:', err);
+    res.status(400).json({ erro: 'Não foi possível processar o pagamento.' });
   }
 });
 
 app.get('/api/status-pagamento/:id', async (req, res) => {
-  try {
-    if (MODO_GRATUITO || String(req.params.id).startsWith('teste-gratuito')) {
-      return res.json({ id: req.params.id, status: 'approved' });
-    }
+  if (MODO_GRATUITO) {
+    return res.json({ status: 'approved' });
+  }
+  if (!mpClient) {
+    return res.status(500).json({ erro: 'Mercado Pago não configurado.' });
+  }
 
-    if (!client) return res.status(500).json({ error: 'Servidor não configurado.' });
-    const payment = new Payment(client);
+  try {
+    const payment = new Payment(mpClient);
     const result = await payment.get({ id: req.params.id });
-    res.json({ id: result.id, status: result.status });
-  } catch (error) {
-    res.status(500).json({ error: 'Erro ao consultar status' });
+    res.json({ status: result.status });
+  } catch (err) {
+    res.status(400).json({ status: 'pending' });
   }
 });
 
@@ -98,7 +120,6 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-const PORT = process.env.PORT || 80;
 app.listen(PORT, () => {
-  console.log(`ContratoPro Jaragua Hub rodando na porta ${PORT} | Modo Gratuito: ${MODO_GRATUITO}`);
+  console.log(`ContratoPro rodando na porta ${PORT} | Modo Gratuito: ${MODO_GRATUITO}`);
 });
