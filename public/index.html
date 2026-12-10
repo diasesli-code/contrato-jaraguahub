@@ -133,7 +133,7 @@
       margin-bottom: 18px; border-bottom: 1.5px solid #111; padding-bottom: 8px;
     }
     #documento-a4 p { text-align: justify; margin-bottom: 11px; }
-    .clausula-titulo { font-weight: bold; text-transform: uppercase; margin-top: 14px; margin-bottom: 6px; }
+    .clausula-titulo { font-weight: bold; text-transform: uppercase; margin-top: 14px; margin-bottom: 6px; page-break-after: avoid; }
     .assinaturas {
       margin-top: 26px; page-break-inside: avoid;
       display: grid; grid-template-columns: 1fr 1fr; gap: 28px 24px; text-align: center;
@@ -413,7 +413,6 @@
     try {
       let dados = null;
 
-      // 1ª tentativa: publica.cnpj.ws (retorna Razão Social, Endereço e Inscrição Estadual gratuitamente)
       const respWs = await fetch(`https://publica.cnpj.ws/cnpj/${cnpjLimpo}`);
       if (respWs.ok) {
         const j2 = await respWs.json();
@@ -421,7 +420,6 @@
         const tipoLog = est.tipo_logradouro ? est.tipo_logradouro + ' ' : '';
         const ufEmpresa = est.estado?.sigla || '';
 
-        // Filtra a Inscrição Estadual ativa (priorizando a do mesmo estado do estabelecimento)
         let ieEncontrada = '';
         if (Array.isArray(est.inscricoes_estaduais) && est.inscricoes_estaduais.length > 0) {
           const ativas = est.inscricoes_estaduais.filter(i => i.ativo);
@@ -444,7 +442,6 @@
           ie: ieEncontrada
         };
       } else {
-        // Fallback: BrasilAPI (caso o limite de 3 consultas/min do cnpj.ws seja atingido)
         const respBr = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpjLimpo}`);
         if (respBr.ok) {
           const j = await respBr.json();
@@ -470,10 +467,8 @@
         return;
       }
 
-      // Preenche Razão Social
       document.getElementById(prefixo + 'Nome').value = dados.razao;
 
-      // Preenche Inscrição Estadual (IE) se encontrada
       const campoRg = document.getElementById(prefixo + 'Rg');
       if (dados.ie) {
         campoRg.value = dados.ie;
@@ -484,7 +479,6 @@
         document.getElementById('statusRg' + prefixo.toUpperCase()).innerText = '';
       }
 
-      // Formata CEP e preenche endereço completo
       const cepFormatado = dados.cep.length === 8
         ? dados.cep.slice(0, 5) + '-' + dados.cep.slice(5)
         : dados.cep;
@@ -1256,15 +1250,12 @@
       }
     }
 
-    // Garante que leu a configuração mais recente do EasyPanel
     await carregarConfig();
 
-    // === MÁSCARA DE MODO GRATUITO ===
     if (modoGratuitoAtivo) {
       await gerarPdfCompletoComAnexos();
       return;
     }
-    // === FIM DA MÁSCARA ===
 
     document.getElementById('modalCheckout').style.display = 'flex';
     if (!mpPublicKey) {
@@ -1331,69 +1322,132 @@
     if (intervalStatus) clearInterval(intervalStatus);
   }
 
+  // Converte qualquer imagem (incluindo WEBP) para PNG compatível com pdf-lib
+  function converterImagemParaPngBytes(dataUrl) {
+    return new Promise((resolve, reject) => {
+      const imgEl = new Image();
+      imgEl.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = imgEl.width;
+        c.height = imgEl.height;
+        c.getContext('2d').drawImage(imgEl, 0, 0);
+        c.toBlob(async (blob) => {
+          resolve(await blob.arrayBuffer());
+        }, 'image/png');
+      };
+      imgEl.onerror = reject;
+      imgEl.src = dataUrl;
+    });
+  }
+
   async function gerarPdfCompletoComAnexos() {
-    const marca = document.getElementById('marcaDagua');
-    marca.style.display = 'none';
-
-    const elemento = document.getElementById('documento-a4');
-    const contratoPdfBytes = await html2pdf().set({
-      margin: [15, 15, 15, 15],
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2 },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    }).from(elemento).outputPdf('arraybuffer');
-
-    marca.style.display = 'block';
-
-    const { PDFDocument, StandardFonts, rgb } = PDFLib;
-    const pdfFinal = await PDFDocument.load(contratoPdfBytes);
-    const fonteBold = await pdfFinal.embedFont(StandardFonts.HelveticaBold);
-
-    for (let i = 0; i < anexos.length; i++) {
-      const anexo = anexos[i];
-      const tituloPagina = `ANEXO ${i + 1} — ${anexo.titulo.toUpperCase()}`;
-
-      if (anexo.tipo === 'application/pdf') {
-        const pdfAnexoBytes = await fetch(anexo.dataUrl).then(r => r.arrayBuffer());
-        const pdfAnexo = await PDFDocument.load(pdfAnexoBytes);
-        const paginasCopiadas = await pdfFinal.copyPages(pdfAnexo, pdfAnexo.getPageIndices());
-        paginasCopiadas.forEach((p, pIdx) => {
-          if (pIdx === 0) {
-            p.drawText(tituloPagina, { x: 40, y: p.getHeight() - 28, size: 10, font: fonteBold, color: rgb(0.06, 0.16, 0.26) });
-          }
-          pdfFinal.addPage(p);
-        });
-      } else {
-        const page = pdfFinal.addPage([595.28, 841.89]);
-        page.drawText(tituloPagina, { x: 45, y: 795, size: 12, font: fonteBold, color: rgb(0.06, 0.16, 0.26) });
-
-        const imgBytes = await fetch(anexo.dataUrl).then(r => r.arrayBuffer());
-        const img = anexo.tipo === 'image/png'
-          ? await pdfFinal.embedPng(imgBytes)
-          : await pdfFinal.embedJpg(imgBytes);
-
-        const maxW = 505;
-        const maxH = 710;
-        const scale = Math.min(maxW / img.width, maxH / img.height, 1);
-        const drawW = img.width * scale;
-        const drawH = img.height * scale;
-
-        page.drawImage(img, {
-          x: (595.28 - drawW) / 2,
-          y: 775 - drawH,
-          width: drawW,
-          height: drawH
-        });
-      }
+    const btn = document.getElementById('btnGerarPrincipal');
+    const textoOriginalBtn = btn ? btn.innerText : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = 'Gerando PDF A4, aguarde...';
     }
 
-    const pdfFinalBytes = await pdfFinal.save();
-    const blob = new Blob([pdfFinalBytes], { type: 'application/pdf' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `Contrato_${codigoDocumento}_JaraguaHub.pdf`;
-    link.click();
+    const marca = document.getElementById('marcaDagua');
+    const elemento = document.getElementById('documento-a4');
+    const scrollAnterior = window.scrollY;
+
+    // Salva estilos originais para não cortar nem deixar o PDF em branco
+    const sombraOriginal = elemento.style.boxShadow;
+    const minHeightOriginal = elemento.style.minHeight;
+
+    try {
+      marca.style.display = 'none';
+      elemento.style.boxShadow = 'none';
+      elemento.style.minHeight = 'auto';
+
+      // Rola para o topo para o html2canvas capturar a partir do Y = 0
+      window.scrollTo(0, 0);
+      await new Promise(r => setTimeout(r, 120));
+
+      const contratoPdfBytes = await html2pdf().set({
+        margin: [10, 0, 12, 0],
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: {
+          scale: 1.5,
+          useCORS: true,
+          scrollX: 0,
+          scrollY: 0,
+          windowWidth: document.documentElement.scrollWidth
+        },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      }).from(elemento).outputPdf('arraybuffer');
+
+      const { PDFDocument, StandardFonts, rgb } = PDFLib;
+      const pdfFinal = await PDFDocument.load(contratoPdfBytes);
+      const fonteBold = await pdfFinal.embedFont(StandardFonts.HelveticaBold);
+
+      for (let i = 0; i < anexos.length; i++) {
+        const anexo = anexos[i];
+        const tituloPagina = `ANEXO ${i + 1} — ${anexo.titulo.toUpperCase()}`;
+
+        if (anexo.tipo === 'application/pdf') {
+          const pdfAnexoBytes = await fetch(anexo.dataUrl).then(r => r.arrayBuffer());
+          const pdfAnexo = await PDFDocument.load(pdfAnexoBytes);
+          const paginasCopiadas = await pdfFinal.copyPages(pdfAnexo, pdfAnexo.getPageIndices());
+          paginasCopiadas.forEach((p, pIdx) => {
+            if (pIdx === 0) {
+              p.drawText(tituloPagina, { x: 40, y: p.getHeight() - 28, size: 10, font: fonteBold, color: rgb(0.06, 0.16, 0.26) });
+            }
+            pdfFinal.addPage(p);
+          });
+        } else {
+          const page = pdfFinal.addPage([595.28, 841.89]);
+          page.drawText(tituloPagina, { x: 45, y: 795, size: 12, font: fonteBold, color: rgb(0.06, 0.16, 0.26) });
+
+          let img;
+          if (anexo.tipo === 'image/jpeg' || anexo.tipo === 'image/jpg') {
+            const imgBytes = await fetch(anexo.dataUrl).then(r => r.arrayBuffer());
+            img = await pdfFinal.embedJpg(imgBytes);
+          } else {
+            const pngBytes = await converterImagemParaPngBytes(anexo.dataUrl);
+            img = await pdfFinal.embedPng(pngBytes);
+          }
+
+          const maxW = 505;
+          const maxH = 710;
+          const scale = Math.min(maxW / img.width, maxH / img.height, 1);
+          const drawW = img.width * scale;
+          const drawH = img.height * scale;
+
+          page.drawImage(img, {
+            x: (595.28 - drawW) / 2,
+            y: 775 - drawH,
+            width: drawW,
+            height: drawH
+          });
+        }
+      }
+
+      const pdfFinalBytes = await pdfFinal.save();
+      const blob = new Blob([pdfFinalBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Contrato_${codigoDocumento}_JaraguaHub.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (erro) {
+      console.error('Erro ao gerar PDF:', erro);
+      alert('Ocorreu um erro ao montar o PDF. Verifique se os arquivos anexados não estão corrompidos e tente novamente.');
+    } finally {
+      marca.style.display = 'block';
+      elemento.style.boxShadow = sombraOriginal;
+      elemento.style.minHeight = minHeightOriginal;
+      window.scrollTo(0, scrollAnterior);
+      if (btn) {
+        btn.disabled = false;
+        btn.innerText = textoOriginalBtn;
+      }
+    }
   }
 
   atualizarCamposEspecificos();
