@@ -9,7 +9,6 @@
   <script src="https://sdk.mercadopago.com/js/v2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
   <style>
     :root {
       --primary: #0f2942;
@@ -392,7 +391,7 @@
     <div style="margin-top: 10px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; display: flex; align-items: center; gap: 10px; font-size: 0.78rem; color: #475569; line-height: 1.45;">
       <span style="font-size: 1.1rem;">🔒</span>
       <span>
-        <strong>Privacidade LGPD:</strong> Seus documentos anexados e assinaturas são processados localmente no navegador e <strong>nunca ficam salvos</strong> em servidores.
+        <strong>Privacidade LGPD:</strong> Seus documentos anexados e assinaturas são processados localmente no navegador e <strong>nunca ficam salvos</strong> em banco de dados (links remotos expiram automaticamente em 24h).
         <a href="https://jaraguahub.com.br/privacidade.html" target="_blank" rel="noopener" style="color: #1d4ed8; text-decoration: underline;">Política de Privacidade</a>.
       </span>
     </div>
@@ -444,26 +443,11 @@
 
   let codigoDocumento = 'JH-' + Math.floor(1000 + Math.random() * 9000) + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
 
-  // --- LINK DE ASSINATURA REMOTA (SEM GRAVAR DADOS NO SERVIDOR) ---
-  function reduzirAssinaturaParaUrl(dataUrl) {
-    return new Promise((resolve) => {
-      if (!dataUrl) return resolve('');
-      const img = new Image();
-      img.onload = () => {
-        const c = document.createElement('canvas');
-        c.width = 220;
-        c.height = 95;
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        resolve(c.toDataURL('image/png'));
-      };
-      img.onerror = () => resolve('');
-      img.src = dataUrl;
-    });
-  }
-
+  // --- LINK CURTO DE ASSINATURA REMOTA (EXPIRA EM 24H NA MEMÓRIA DO SERVIDOR) ---
   async function copiarLinkAssinaturaRemota() {
-    const assP1Compacta = await reduzirAssinaturaParaUrl(assinaturasData.p1);
-    const assP2Compacta = await reduzirAssinaturaParaUrl(assinaturasData.p2);
+    const statusEl = document.getElementById('statusLinkRemoto');
+    statusEl.style.color = '#1d4ed8';
+    statusEl.innerText = 'Gerando link curto para WhatsApp...';
 
     const pacote = {
       cod: codigoDocumento,
@@ -494,29 +478,46 @@
       m: document.getElementById('optMulta').checked ? 1 : 0,
       s: document.getElementById('optSigilo').checked ? 1 : 0,
       t: document.getElementById('optTestemunhas').checked ? 1 : 0,
-      a1: assP1Compacta,
-      a2: assP2Compacta
+      a1: assinaturasData.p1 || '',
+      a2: assinaturasData.p2 || ''
     };
 
-    const comprimido = LZString.compressToEncodedURIComponent(JSON.stringify(pacote));
-    const urlFinal = `${window.location.origin}${window.location.pathname}#remoto=${comprimido}`;
-
     try {
-      await navigator.clipboard.writeText(urlFinal);
-      document.getElementById('statusLinkRemoto').innerText = '✓ Link copiado! Cole no WhatsApp para a outra parte assinar (anexos devem ser incluídos no download final).';
+      const resp = await fetch('/api/compartilhar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pacote)
+      });
+      if (!resp.ok) throw new Error('Erro no servidor');
+      const { id } = await resp.json();
+
+      const urlFinal = `${window.location.origin}${window.location.pathname}?r=${id}`;
+
+      try {
+        await navigator.clipboard.writeText(urlFinal);
+        statusEl.style.color = '#059669';
+        statusEl.innerText = `✓ Link curto copiado (${urlFinal})! Válido por 24h. Cole no WhatsApp para a outra parte assinar.`;
+      } catch (clipErr) {
+        prompt('Copie o link curto abaixo e envie no WhatsApp (válido por 24h):', urlFinal);
+      }
     } catch (e) {
-      prompt('Copie o link abaixo e envie pelo WhatsApp para a outra parte assinar:', urlFinal);
+      statusEl.style.color = '#dc2626';
+      statusEl.innerText = '✕ Não foi possível gerar o link agora. Verifique se o server.js foi atualizado.';
     }
   }
 
-  function carregarDadosDoLinkRemoto() {
-    const hash = window.location.hash;
-    if (!hash || !hash.startsWith('#remoto=')) return;
+  async function carregarDadosDoLinkRemoto() {
+    const params = new URLSearchParams(window.location.search);
+    const idRemoto = params.get('r');
+    if (!idRemoto) return;
+
     try {
-      const raw = hash.replace('#remoto=', '');
-      const jsonStr = LZString.decompressFromEncodedURIComponent(raw);
-      if (!jsonStr) return;
-      const d = JSON.parse(jsonStr);
+      const resp = await fetch(`/api/compartilhar/${encodeURIComponent(idRemoto)}`);
+      if (!resp.ok) {
+        alert('Este link de assinatura já expirou (prazo de 24 horas) ou é inválido.');
+        return;
+      }
+      const d = await resp.json();
 
       if (d.cod) codigoDocumento = d.cod;
       if (d.tipo) document.getElementById('tipoContrato').value = d.tipo;
@@ -562,8 +563,9 @@
       }
 
       document.getElementById('bannerAssinaturaRemota').style.display = 'block';
+      renderizarContrato();
     } catch (e) {
-      console.error('Erro ao ler link remoto:', e);
+      console.error('Erro ao carregar contrato remoto:', e);
     }
   }
 
