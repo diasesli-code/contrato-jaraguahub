@@ -3,12 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ContratoPro — Gerador de Contratos Profissionais com Anexos | Jaraguá Hub</title>
-  <meta name="description" content="Crie contratos jurídicos completos em PDF A4 (Locação, Serviços, Veículos, Imóveis e Confissão de Dívida) com busca automática de CNPJ e CEP, assinatura digital e anexos." />
+  <title>DeclaraPro — Gerador de Procurações e Declarações Oficiais A4 | Jaraguá Hub</title>
+  <meta name="description" content="Gere procurações particulares, declarações de residência, hipossuficiência, renda autônoma e autorizações em PDF A4 pronto para imprimir ou assinar na tela." />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8825698523285344" crossorigin="anonymous"></script>
   <script src="https://sdk.mercadopago.com/js/v2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <style>
     :root {
       --primary: #0f2942;
@@ -31,7 +30,7 @@
     header a { color: #cbd5e1; text-decoration: none; font-size: 0.9rem; }
     .container {
       max-width: 1420px; margin: 20px auto; padding: 0 16px;
-      display: grid; grid-template-columns: 490px 1fr; gap: 24px; align-items: start;
+      display: grid; grid-template-columns: 495px 1fr; gap: 24px; align-items: start;
     }
     @media (max-width: 1024px) { .container { grid-template-columns: 1fr; } }
     .panel {
@@ -43,49 +42,29 @@
       padding: 13px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.84rem; line-height: 1.45;
     }
     .section-title {
-      font-size: 0.95rem; font-weight: 700; color: var(--primary);
+      font-size: 0.92rem; font-weight: 700; color: var(--primary);
       border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; margin: 18px 0 12px;
       text-transform: uppercase; letter-spacing: 0.4px;
     }
     .section-title:first-child { margin-top: 0; }
-    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    label { display: block; font-size: 0.81rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
     input, select, textarea {
       width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 6px;
-      font-size: 0.9rem; margin-bottom: 10px; background: #fff; transition: border-color 0.2s;
+      font-size: 0.89rem; margin-bottom: 10px; background: #fff; transition: border-color 0.2s;
     }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
-    input.input-valido { border-color: var(--success) !important; background: #f0fdf4; }
-    input.input-invalido { border-color: var(--danger) !important; background: #fef2f2; }
-    .doc-status {
-      font-size: 0.75rem; font-weight: 600; margin-top: -7px; margin-bottom: 9px; display: block;
-    }
-    .doc-status.ok { color: var(--success); }
-    .doc-status.erro { color: var(--danger); }
+    input.invalid { border-color: var(--danger); background: #fef2f2; }
+    input.valid { border-color: var(--success); background: #f0fdf4; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .row-cep { display: grid; grid-template-columns: 155px 1fr; gap: 10px; }
-    .checkbox-group { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
-    .checkbox-item {
-      display: flex; align-items: center; gap: 8px; font-size: 0.86rem; cursor: pointer;
-      background: #f8fafc; padding: 8px 10px; border-radius: 6px; border: 1px solid #e2e8f0;
-    }
-    .checkbox-item input { width: auto; margin: 0; }
-    .anexo-box {
-      border: 2px dashed #94a3b8; border-radius: 8px; padding: 14px; text-align: center;
-      background: #f8fafc; margin-bottom: 10px;
-    }
-    .anexo-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-    .anexo-item {
-      display: flex; gap: 8px; align-items: center; background: #eff6ff;
-      padding: 8px; border-radius: 6px; border: 1px solid #bfdbfe;
-    }
-    .anexo-item input { margin: 0; font-size: 0.84rem; }
-    .btn-remove {
-      background: #ef4444; color: #fff; border: none; border-radius: 5px;
-      padding: 6px 10px; cursor: pointer; font-weight: bold;
-    }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .status-mini { font-size: 0.74rem; font-weight: 600; margin-top: -7px; margin-bottom: 8px; display: block; }
+    .status-ok { color: var(--success); }
+    .status-err { color: var(--danger); }
+
     .sig-pad-card {
       background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;
-      padding: 8px; margin-bottom: 10px; position: relative;
+      padding: 8px; margin-bottom: 10px;
     }
     .sig-pad-card.travado {
       background: #f0fdf4; border-color: #86efac;
@@ -104,8 +83,8 @@
     }
     .btn-clear-sig:hover { background: #cbd5e1; }
     canvas.sig-canvas {
-      width: 100%; height: 90px; background: #ffffff; border: 1px dashed #94a3b8;
-      border-radius: 5px; cursor: crosshair; touch-action: none; display: block;
+      width: 100%; height: 90px; background: #fff; border: 1px dashed #94a3b8;
+      border-radius: 6px; cursor: crosshair; touch-action: none; display: block;
     }
     canvas.sig-canvas.canvas-travado {
       pointer-events: none; background: #f8fafc; border-style: solid; border-color: #bbf7d0;
@@ -116,22 +95,32 @@
     .testemunha-inputs input {
       margin-bottom: 0; padding: 6px 8px; font-size: 0.78rem;
     }
+    .box-envio-remoto {
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 12px; margin-top: 8px; margin-bottom: 8px;
+    }
     .btn-link-remoto {
       width: 100%; background: #0f2942; color: #fff; border: none;
-      padding: 11px; font-size: 0.88rem; font-weight: 700; border-radius: 8px;
-      cursor: pointer; margin-bottom: 8px; transition: 0.2s;
+      padding: 10px; font-size: 0.85rem; font-weight: 700; border-radius: 7px;
+      cursor: pointer; margin-bottom: 6px; transition: 0.2s;
     }
     .btn-link-remoto:hover { background: #1e3a8a; }
-    .btn-revisar {
-      width: 100%; background: #eff6ff; color: var(--accent); border: 1px solid #93c5fd;
-      padding: 10px; font-size: 0.9rem; font-weight: 700; border-radius: 8px;
-      cursor: pointer; margin-top: 8px; transition: 0.2s;
+    .btn-devolver-zap {
+      width: 100%; background: #15803d; color: #fff; border: none;
+      padding: 11px; font-size: 0.86rem; font-weight: 700; border-radius: 7px;
+      cursor: pointer; margin-bottom: 6px; transition: 0.2s;
     }
-    .btn-revisar:hover { background: #dbeafe; }
+    .btn-devolver-zap:hover { background: #166534; }
+    .btn-devolver-email {
+      width: 100%; background: #1d4ed8; color: #fff; border: none;
+      padding: 11px; font-size: 0.86rem; font-weight: 700; border-radius: 7px;
+      cursor: pointer; margin-bottom: 6px; transition: 0.2s;
+    }
+    .btn-devolver-email:hover { background: #1e40af; }
     .btn-primary {
       width: 100%; background: var(--success); color: #fff; border: none; padding: 14px;
       font-size: 1rem; font-weight: 700; border-radius: 8px; cursor: pointer;
-      margin-top: 10px; transition: 0.2s;
+      margin-top: 8px; transition: 0.2s;
     }
     .btn-primary:hover { background: #047857; }
     .info-juridica-box {
@@ -144,6 +133,8 @@
     .info-juridica-box summary::-webkit-details-marker { display: none; }
     .info-juridica-box ul { margin: 8px 0 0 16px; }
     .info-juridica-box li { margin-bottom: 4px; }
+
+    /* Preview A4 Limpo */
     .preview-wrapper {
       background: #475569; padding: 24px; border-radius: 10px;
       display: flex; flex-direction: column; align-items: center; overflow-x: auto;
@@ -153,39 +144,53 @@
       align-items: center; color: #fff; margin-bottom: 12px; font-size: 0.88rem;
     }
     #documento-a4 {
-      width: 210mm; min-height: 297mm; background: #fff; padding: 20mm 20mm 16mm;
+      width: 210mm; min-height: 297mm; background: #fff; padding: 22mm 22mm;
       color: #111827; font-family: 'Times New Roman', Georgia, serif;
-      font-size: 11.5pt; line-height: 1.55; box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      font-size: 12pt; line-height: 1.65; box-shadow: 0 10px 25px rgba(0,0,0,0.3);
       position: relative; user-select: none; display: flex; flex-direction: column;
       justify-content: space-between;
     }
     .watermark {
       position: fixed; top: 50%; left: 55%; transform: translate(-50%, -50%) rotate(-32deg);
-      font-size: 3.2rem; color: rgba(15, 41, 66, 0.08); font-weight: 900;
-      pointer-events: none; z-index: 10; white-space: nowrap;
+      font-size: 3rem; color: rgba(15, 41, 66, 0.08); font-weight: 900;
+      font-family: 'Segoe UI', sans-serif; pointer-events: none; z-index: 10; white-space: nowrap;
     }
-    #documento-a4 h1 {
-      text-align: center; font-size: 14pt; text-transform: uppercase;
-      margin-bottom: 18px; border-bottom: 1.5px solid #111; padding-bottom: 8px;
+    .doc-titulo {
+      text-align: center; font-size: 14.5pt; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.6px; border-bottom: 1.5px solid #111827; padding-bottom: 10px;
+      margin-bottom: 24px;
     }
-    #documento-a4 p { text-align: justify; margin-bottom: 11px; }
-    .clausula-titulo { font-weight: bold; text-transform: uppercase; margin-top: 14px; margin-bottom: 6px; page-break-after: avoid; }
-    .assinaturas {
-      margin-top: 26px; page-break-inside: avoid;
-      display: grid; grid-template-columns: 1fr 1fr; gap: 28px 24px; text-align: center;
+    .doc-subtitulo {
+      text-align: center; font-size: 10pt; font-weight: 400; color: #374151;
+      margin-top: 4px; text-transform: none; letter-spacing: 0;
     }
-    .bloco-ass { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
-    .espaco-rubrica {
-      height: 52px; width: 100%; display: flex; align-items: flex-end; justify-content: center;
-      margin-bottom: 2px;
+    .doc-corpo p { margin-bottom: 16px; text-align: justify; text-indent: 28px; }
+    .doc-corpo p.sem-recuo { text-indent: 0; }
+    .box-qualificacao {
+      border: 1px solid #cbd5e1; padding: 12px 14px; border-radius: 4px;
+      margin-bottom: 18px; font-size: 11pt; line-height: 1.55;
     }
-    .espaco-rubrica img { max-height: 50px; max-width: 190px; object-fit: contain; }
-    .linha-ass { width: 100%; border-top: 1px solid #111; padding-top: 6px; font-size: 10pt; line-height: 1.35; }
-    .selo-autenticidade {
-      margin-top: 26px; padding-top: 8px; border-top: 1px dashed #94a3b8;
+    .assinatura-area { margin-top: 38px; text-align: center; }
+    .ass-img-box { height: 55px; display: flex; align-items: flex-end; justify-content: center; }
+    .ass-img-box img { max-height: 52px; max-width: 210px; }
+    .ass-linha {
+      border-top: 1px solid #111827; width: 320px; margin: 0 auto;
+      padding-top: 6px; font-size: 10.5pt;
+    }
+    .testemunhas-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 30px;
+      font-size: 9.5pt; text-align: center;
+    }
+    .test-box { display: flex; flex-direction: column; align-items: center; }
+    .test-img-box { height: 42px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 2px; }
+    .test-img-box img { max-height: 40px; max-width: 160px; }
+    .test-linha { width: 100%; border-top: 1px solid #4b5563; padding-top: 4px; text-align: left; }
+    .rodape-hash {
+      margin-top: 24px; padding-top: 8px; border-top: 1px dashed #94a3b8;
       font-family: 'Segoe UI', sans-serif; font-size: 7.5pt; color: #475569;
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between;
     }
+
     .modal-bg {
       display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.75);
       z-index: 1000; align-items: center; justify-content: center; padding: 16px;
@@ -201,55 +206,57 @@
 <body>
 
 <header>
-  <div class="brand">Jaraguá<span>Hub</span> • ContratoPro</div>
+  <div class="brand">Jaraguá<span>Hub</span> • DeclaraPro</div>
   <a href="https://jaraguahub.com.br">← Voltar ao Portal</a>
 </header>
 
 <div class="container">
   <div class="panel">
     <div id="bannerAssinaturaRemota" class="banner-remoto">
-      🔒 <strong>Modo Somente Assinatura:</strong> O texto e os valores deste contrato foram <strong>travados pelo emitente</strong> para segurança jurídica. Confira o documento ao lado, assine no seu quadro abaixo e baixe o PDF final (ou copie o link atualizado para a próxima parte assinar).
+      🔒 <strong>Modo Somente Assinatura:</strong> O texto e os dados deste documento foram <strong>travados pelo emitente</strong> para segurança jurídica. Confira o documento ao lado, desenhe sua assinatura abaixo e devolva diretamente pelo WhatsApp ou E-mail.
     </div>
 
-    <!-- BLOCO DE EDIÇÃO DO CONTRATO (OCULTADO E BLOQUEADO NO LINK REMOTO) -->
+    <!-- BLOCO DE EDIÇÃO DO DOCUMENTO (OCULTADO E BLOQUEADO NO LINK REMOTO) -->
     <div id="blocoEdicaoFormulario">
-      <div class="section-title">1. Tipo de Contrato Jurídico</div>
-      <label>Selecione o Modelo Profissional</label>
-      <select id="tipoContrato" onchange="atualizarCamposEspecificos(); renderizarContrato();">
-        <option value="servicos">Prestação de Serviços Profissionais (MEI / Autônomo / PJ)</option>
-        <option value="locacao">Locação de Imóvel Residencial / Comercial</option>
-        <option value="veiculo">Compra e Venda de Veículo Usado</option>
-        <option value="imovel">Compromisso Particular de Compra e Venda de Imóvel</option>
-        <option value="divida">Instrumento de Confissão de Dívida e Parcelamento</option>
+      <div class="section-title">1. Modelo de Documento Oficial</div>
+      <label>Selecione o Tipo de Procuração ou Declaração</label>
+      <select id="tipoDoc" onchange="alternarCampos(); renderizar();">
+        <option value="procuracao_geral">Procuração Particular (Plenos Poderes / Geral)</option>
+        <option value="procuracao_especifica">Procuração Específica (DETRAN, INSS, Banco, Imóvel)</option>
+        <option value="declaracao_residencia">Declaração de Residência / Comprovante de Endereço</option>
+        <option value="declaracao_hipossuficiencia">Declaração de Hipossuficiência Econômica (Gratuidade)</option>
+        <option value="declaracao_autonomo">Declaração de Renda / Trabalho Autônomo</option>
+        <option value="autorizacao_menor">Autorização de Viagem Nacional para Menor (ECA)</option>
+        <option value="declaracao_livre">Declaração Oficial Personalizada (Texto Livre)</option>
       </select>
 
-      <!-- PARTE 1 -->
-      <div class="section-title" id="tituloSecaoP1">2. Contratante</div>
+      <div class="section-title" id="tituloSecao1">2. Dados do Outorgante / Declarante</div>
       <div class="row">
         <div>
-          <label>Natureza</label>
-          <select id="p1Tipo" onchange="aoMudarTipoPessoa('p1')">
-            <option value="PF">Pessoa Física (CPF)</option>
-            <option value="PJ">Pessoa Jurídica (CNPJ - Busca Auto)</option>
-          </select>
+          <label>CPF ou CNPJ (Busca Auto)</label>
+          <input type="text" id="p1Doc" placeholder="000.000.000-00" maxlength="18" oninput="validarDoc('p1')" />
+          <small id="statusP1Doc" class="status-mini"></small>
         </div>
         <div>
-          <label id="labelDocP1">CPF ou CNPJ</label>
-          <input type="text" id="p1Doc" placeholder="000.000.000-00" maxlength="18" oninput="tratarDocumento('p1')" />
-          <small id="statusDocP1" class="doc-status"></small>
+          <label>RG e Órgão Emissor</label>
+          <input type="text" id="p1Rg" placeholder="00.000.000-0 SSP/SP" oninput="renderizar()" />
         </div>
       </div>
-      <label id="labelNomeP1">Nome Completo do(a) Contratante</label>
-      <input type="text" id="p1Nome" lang="pt-BR" spellcheck="true" placeholder="Ex: João da Silva / Empresa Ltda" oninput="renderizarContrato()" />
-      <div class="row">
+      <label>Nome Completo / Razão Social</label>
+      <input type="text" id="p1Nome" lang="pt-BR" spellcheck="true" placeholder="Nome completo sem abreviações" oninput="renderizar()" />
+
+      <div class="row-3">
         <div>
-          <label id="labelRgP1">RG</label>
-          <input type="text" id="p1Rg" placeholder="00.000.000-0" maxlength="18" oninput="tratarRgIe('p1')" />
-          <small id="statusRgP1" class="doc-status"></small>
+          <label>Nacionalidade</label>
+          <input type="text" id="p1Nac" lang="pt-BR" spellcheck="true" placeholder="brasileiro(a)" oninput="renderizar()" />
         </div>
         <div>
-          <label>Nacionalidade / Estado Civil</label>
-          <input type="text" id="p1Qual" lang="pt-BR" spellcheck="true" placeholder="Brasileiro(a), Casado(a)" oninput="renderizarContrato()" />
+          <label>Estado Civil</label>
+          <input type="text" id="p1Civil" lang="pt-BR" spellcheck="true" placeholder="solteiro(a)" oninput="renderizar()" />
+        </div>
+        <div>
+          <label>Profissão</label>
+          <input type="text" id="p1Prof" lang="pt-BR" spellcheck="true" placeholder="autônomo(a)" oninput="renderizar()" />
         </div>
       </div>
 
@@ -257,7 +264,7 @@
         <div>
           <label>CEP (Busca Auto)</label>
           <input type="text" id="p1Cep" placeholder="00000-000" maxlength="9" oninput="buscarCep('p1')" />
-          <small id="statusCepP1" class="doc-status"></small>
+          <small id="statusCepP1" class="status-mini"></small>
         </div>
         <div>
           <label>Número e Complemento</label>
@@ -265,179 +272,189 @@
         </div>
       </div>
       <label>Endereço Completo (Preenchido pelo CEP ou CNPJ)</label>
-      <input type="text" id="p1End" lang="pt-BR" spellcheck="true" placeholder="Digite o CEP ou CNPJ acima para preencher automaticamente..." oninput="renderizarContrato()" />
+      <input type="text" id="p1End" lang="pt-BR" spellcheck="true" placeholder="Digite o CEP acima para preencher automaticamente..." oninput="renderizar()" />
 
-      <!-- PARTE 2 -->
-      <div class="section-title" id="tituloSecaoP2">3. Contratado(a)</div>
+      <label>Cidade / Estado da Assinatura</label>
+      <input type="text" id="cidadeAss" lang="pt-BR" spellcheck="true" placeholder="São Paulo - SP" oninput="renderizar()" />
+
+      <!-- Bloco Parte 2 (Outorgado / Terceiro / Acompanhante) -->
+      <div id="blocoParte2">
+        <div class="section-title" id="tituloSecao2">3. Dados do Outorgado (Procurador)</div>
+        <div class="row">
+          <div>
+            <label>CPF ou CNPJ (Busca Auto)</label>
+            <input type="text" id="p2Doc" placeholder="000.000.000-00" maxlength="18" oninput="validarDoc('p2')" />
+            <small id="statusP2Doc" class="status-mini"></small>
+          </div>
+          <div>
+            <label>RG e Órgão Emissor</label>
+            <input type="text" id="p2Rg" placeholder="00.000.000-0 SSP/SP" oninput="renderizar()" />
+          </div>
+        </div>
+        <label>Nome Completo do Procurador / Representante</label>
+        <input type="text" id="p2Nome" lang="pt-BR" spellcheck="true" placeholder="Nome completo de quem receberá os poderes" oninput="renderizar()" />
+        <div class="row-3">
+          <div>
+            <label>Nacionalidade</label>
+            <input type="text" id="p2Nac" lang="pt-BR" spellcheck="true" placeholder="brasileiro(a)" oninput="renderizar()" />
+          </div>
+          <div>
+            <label>Estado Civil</label>
+            <input type="text" id="p2Civil" lang="pt-BR" spellcheck="true" placeholder="casado(a)" oninput="renderizar()" />
+          </div>
+          <div>
+            <label>Profissão</label>
+            <input type="text" id="p2Prof" lang="pt-BR" spellcheck="true" placeholder="comerciante" oninput="renderizar()" />
+          </div>
+        </div>
+        <div class="row-cep">
+          <div>
+            <label>CEP (Busca Auto)</label>
+            <input type="text" id="p2Cep" placeholder="00000-000" maxlength="9" oninput="buscarCep('p2')" />
+            <small id="statusCepP2" class="status-mini"></small>
+          </div>
+          <div>
+            <label>Número e Complemento</label>
+            <input type="text" id="p2Num" lang="pt-BR" placeholder="Ex: 456, Sala 2" oninput="montarEndereco('p2')" />
+          </div>
+        </div>
+        <label>Endereço Completo (Preenchido pelo CEP ou CNPJ)</label>
+        <input type="text" id="p2End" lang="pt-BR" spellcheck="true" placeholder="Digite o CEP acima ou informe o endereço completo..." oninput="renderizar()" />
+      </div>
+
+      <div class="section-title" id="tituloSecao3">4. Finalidade, Poderes e Detalhes</div>
+      <div id="campoExtra1Wrap" style="display:none;">
+        <label id="labelExtra1">Informação Complementar</label>
+        <input type="text" id="campoExtra1" lang="pt-BR" spellcheck="true" oninput="renderizar()" />
+      </div>
+      <div id="campoExtra2Wrap" style="display:none;">
+        <label id="labelExtra2">Detalhe Adicional</label>
+        <input type="text" id="campoExtra2" lang="pt-BR" spellcheck="true" oninput="renderizar()" />
+      </div>
+
+      <label id="labelTextoCorpo">Descrição dos Poderes / Finalidade / Texto</label>
+      <textarea id="textoDetalhes" lang="pt-BR" spellcheck="true" rows="4" placeholder="Descreva os poderes específicos, finalidade ou detalhes necessários..." oninput="renderizar()"></textarea>
+
       <div class="row">
         <div>
-          <label>Natureza</label>
-          <select id="p2Tipo" onchange="aoMudarTipoPessoa('p2')">
-            <option value="PF">Pessoa Física (CPF)</option>
-            <option value="PJ">Pessoa Jurídica (CNPJ - Busca Auto)</option>
+          <label>Prazo de Validade (Opcional)</label>
+          <input type="text" id="validadeDoc" lang="pt-BR" spellcheck="true" placeholder="Ex: Indeterminado / 90 dias" oninput="renderizar()" />
+        </div>
+        <div>
+          <label>Incluir Linhas de Testemunhas?</label>
+          <select id="incluirTestemunhas" onchange="alternarQuadrosTestemunhas(); renderizar();">
+            <option value="nao">Não (Apenas Assinatura Principal)</option>
+            <option value="sim">Sim (2 Testemunhas com CPF)</option>
           </select>
         </div>
-        <div>
-          <label id="labelDocP2">CPF ou CNPJ</label>
-          <input type="text" id="p2Doc" placeholder="000.000.000-00" maxlength="18" oninput="tratarDocumento('p2')" />
-          <small id="statusDocP2" class="doc-status"></small>
-        </div>
       </div>
-      <label id="labelNomeP2">Nome Completo do(a) Contratado(a)</label>
-      <input type="text" id="p2Nome" lang="pt-BR" spellcheck="true" placeholder="Ex: Maria Oliveira / Comércio ME" oninput="renderizarContrato()" />
-      <div class="row">
-        <div>
-          <label id="labelRgP2">RG</label>
-          <input type="text" id="p2Rg" placeholder="00.000.000-0" maxlength="18" oninput="tratarRgIe('p2')" />
-          <small id="statusRgP2" class="doc-status"></small>
-        </div>
-        <div>
-          <label>Nacionalidade / Estado Civil</label>
-          <input type="text" id="p2Qual" lang="pt-BR" spellcheck="true" placeholder="Brasileiro(a), Solteiro(a)" oninput="renderizarContrato()" />
-        </div>
-      </div>
-
-      <div class="row-cep">
-        <div>
-          <label>CEP (Busca Auto)</label>
-          <input type="text" id="p2Cep" placeholder="00000-000" maxlength="9" oninput="buscarCep('p2')" />
-          <small id="statusCepP2" class="doc-status"></small>
-        </div>
-        <div>
-          <label>Número e Complemento</label>
-          <input type="text" id="p2Num" lang="pt-BR" placeholder="Ex: 456, Sala 2" oninput="montarEndereco('p2')" />
-        </div>
-      </div>
-      <label>Endereço Completo (Preenchido pelo CEP ou CNPJ)</label>
-      <input type="text" id="p2End" lang="pt-BR" spellcheck="true" placeholder="Digite o CEP ou CNPJ acima para preencher automaticamente..." oninput="renderizarContrato()" />
-
-      <!-- OBJETO -->
-      <div class="section-title">4. Objeto, Valores e Condições</div>
-      <div id="camposEspecificos"></div>
-
-      <div class="row">
-        <div>
-          <label>Valor Total / Mensal (R$)</label>
-          <input type="text" id="valorContrato" placeholder="Ex: 2.500,00" oninput="renderizarContrato()" />
-        </div>
-        <div>
-          <label>Forma de Pagamento</label>
-          <input type="text" id="formaPagamento" lang="pt-BR" spellcheck="true" placeholder="Ex: Via Pix até o dia 05" oninput="renderizarContrato()" />
-        </div>
-      </div>
-
-      <div class="row">
-        <div>
-          <label>Prazo / Vigência</label>
-          <input type="text" id="prazoContrato" lang="pt-BR" spellcheck="true" placeholder="Ex: 12 meses / 30 dias" oninput="renderizarContrato()" />
-        </div>
-        <div>
-          <label>Cidade do Foro e Assinatura</label>
-          <input type="text" id="cidadeForo" lang="pt-BR" spellcheck="true" placeholder="São Paulo - SP" oninput="renderizarContrato()" />
-        </div>
-      </div>
-
-      <div class="section-title">5. Cláusulas Jurídicas Opcionais</div>
-      <div class="checkbox-group">
-        <label class="checkbox-item">
-          <input type="checkbox" id="optMulta" checked onchange="renderizarContrato()" />
-          Cláusula de Multa Rescisória (10%) e Juros por Atraso
-        </label>
-        <label class="checkbox-item">
-          <input type="checkbox" id="optSigilo" checked onchange="renderizarContrato()" />
-          Cláusula de Confidencialidade e Proteção de Dados (LGPD)
-        </label>
-        <label class="checkbox-item">
-          <input type="checkbox" id="optTestemunhas" checked onchange="alternarQuadrosTestemunhas(); renderizarContrato();" />
-          Assinatura de 2 Testemunhas (Força de Título Executivo)
-        </label>
-      </div>
-
-      <div class="section-title">6. Anexar Documentos ao Final do PDF</div>
-      <div class="anexo-box">
-        <p style="font-size:0.84rem; color:#475569; margin-bottom:8px;">
-          Anexe RG/CNH, comprovantes, fotos de vistoria ou CRLV (<strong>JPG, PNG ou PDF</strong>). Eles serão incorporados automaticamente ao final do contrato em páginas A4.
-        </p>
-        <input type="file" id="inputAnexos" multiple accept="image/jpeg,image/png,image/webp,application/pdf" onchange="adicionarAnexos(event)" />
-        <div id="listaAnexos" class="anexo-list"></div>
-      </div>
-
-      <button type="button" class="btn-revisar" onclick="revisarOrtografiaTexto()">
-        ✨ Revisar Ortografia e Formatar Textos Automaticamente
-      </button>
-      <small id="statusRevisao" style="display:block; text-align:center; font-size:0.76rem; color:#1d4ed8; margin-top:4px;"></small>
     </div>
 
-    <!-- SEÇÃO DE ASSINATURAS (SEMPRE VISÍVEL, MAS ASSINATURAS JÁ FEITAS FICAM TRAVADAS NO LINK REMOTO) -->
-    <div class="section-title" id="tituloSecaoAssinaturas">7. Assinatura Digital e Envio Remoto</div>
-    <p style="font-size:0.8rem; color:#475569; margin-bottom:8px;">
-      Assine abaixo na tela (ou deixe em branco para assinar com <strong>GOV.BR</strong>, <strong>Certificado Digital e-CPF/e-CNPJ</strong> ou à caneta):
+    <!-- SEÇÃO 5: ASSINATURAS E ENVIO/DEVOLUÇÃO -->
+    <div class="section-title" id="tituloSecaoAssinaturas">5. Assinatura Digital e Envio Remoto</div>
+    <p style="font-size:0.78rem; color:#475569; margin-bottom:8px;">
+      Assine na tela (ou deixe em branco para assinar com <strong>GOV.BR</strong>, <strong>Certificado Digital e-CPF/e-CNPJ</strong> ou à caneta):
     </p>
-    <div class="row">
-      <div class="sig-pad-card" id="cardSigP1">
-        <div class="sig-pad-header">
-          <span id="sigTitleP1">Parte 1</span>
-          <button type="button" class="btn-clear-sig" id="btnClearP1" onclick="limparAssinatura('p1')">Limpar</button>
-        </div>
-        <canvas id="canvasSigP1" class="sig-canvas"></canvas>
+
+    <div class="sig-pad-card" id="cardSigP1">
+      <div class="sig-pad-header">
+        <span id="sigTitleP1">Declarante / Outorgante</span>
+        <button type="button" class="btn-clear-sig" id="btnClearP1" onclick="limparAssinatura('p1')">Limpar</button>
       </div>
-      <div class="sig-pad-card" id="cardSigP2">
-        <div class="sig-pad-header">
-          <span id="sigTitleP2">Parte 2</span>
-          <button type="button" class="btn-clear-sig" id="btnClearP2" onclick="limparAssinatura('p2')">Limpar</button>
-        </div>
-        <canvas id="canvasSigP2" class="sig-canvas"></canvas>
-      </div>
+      <canvas id="canvasAss" class="sig-canvas"></canvas>
     </div>
 
     <!-- QUADROS DE ASSINATURA DAS TESTEMUNHAS -->
-    <div id="quadrosTestemunhasWrap" class="row">
+    <div id="quadrosTestemunhasWrap" class="row" style="display:none;">
       <div class="sig-pad-card" id="cardSigT1">
         <div class="sig-pad-header">
-          <span id="sigTitleT1">Testemunha 1</span>
+          <span>Testemunha 1</span>
           <button type="button" class="btn-clear-sig" id="btnClearT1" onclick="limparAssinatura('t1')">Limpar</button>
         </div>
         <div class="testemunha-inputs">
-          <input type="text" id="t1Nome" placeholder="Nome Testemunha 1" oninput="renderizarContrato()" />
+          <input type="text" id="t1Nome" placeholder="Nome Testemunha 1" oninput="renderizar()" />
           <input type="text" id="t1Cpf" placeholder="CPF Testemunha 1" maxlength="14" oninput="mascaraCpfTestemunha('t1')" />
         </div>
         <canvas id="canvasSigT1" class="sig-canvas"></canvas>
       </div>
       <div class="sig-pad-card" id="cardSigT2">
         <div class="sig-pad-header">
-          <span id="sigTitleT2">Testemunha 2</span>
+          <span>Testemunha 2</span>
           <button type="button" class="btn-clear-sig" id="btnClearT2" onclick="limparAssinatura('t2')">Limpar</button>
         </div>
         <div class="testemunha-inputs">
-          <input type="text" id="t2Nome" placeholder="Nome Testemunha 2" oninput="renderizarContrato()" />
+          <input type="text" id="t2Nome" placeholder="Nome Testemunha 2" oninput="renderizar()" />
           <input type="text" id="t2Cpf" placeholder="CPF Testemunha 2" maxlength="14" oninput="mascaraCpfTestemunha('t2')" />
         </div>
         <canvas id="canvasSigT2" class="sig-canvas"></canvas>
       </div>
     </div>
 
-    <button type="button" class="btn-link-remoto" id="btnCopiarLinkRemoto" onclick="copiarLinkAssinaturaRemota()">
-      📲 Copiar Link Travado para Outra Parte / Testemunhas Assinarem
-    </button>
-    <small id="statusLinkRemoto" style="display:block; text-align:center; font-size:0.76rem; color:#059669; margin-bottom:6px;"></small>
+    <!-- CAIXA DE ENVIO / DEVOLUÇÃO POR WHATSAPP E E-MAIL -->
+    <div class="box-envio-remoto">
+      <div id="wrapContatoEmitente">
+        <p style="font-size: 0.78rem; font-weight: 700; color: #0f2942; margin-bottom: 6px;">
+          📩 Dados do Escritório / Emitente para Devolução Assinada (Opcional):
+        </p>
+        <div class="row">
+          <div>
+            <label style="font-size: 0.75rem;">Seu WhatsApp (com DDD)</label>
+            <input type="tel" id="zapEmitente" placeholder="(11) 99999-9999" maxlength="15" oninput="mascaraZapEmitente()" style="margin-bottom: 6px;" />
+          </div>
+          <div>
+            <label style="font-size: 0.75rem;">Seu E-mail</label>
+            <input type="email" id="emailEmitente" placeholder="contato@escritorio.com.br" style="margin-bottom: 6px;" />
+          </div>
+        </div>
+        <button type="button" class="btn-link-remoto" onclick="processarLinkRemoto('copiar')">
+          📋 Copiar Link Travado para Enviar
+        </button>
+        <div class="row">
+          <button type="button" class="btn-devolver-zap" style="margin-bottom:0;" onclick="processarLinkRemoto('zap_enviar')">
+            📲 Enviar via WhatsApp
+          </button>
+          <button type="button" class="btn-devolver-email" style="margin-bottom:0;" onclick="processarLinkRemoto('email_enviar')">
+            ✉️ Enviar via E-mail
+          </button>
+        </div>
+      </div>
+
+      <!-- BOTÕES QUE APARECEM PARA QUEM RECEBEU O LINK DEVOLVER ASSINADO -->
+      <div id="wrapBotoesDevolucao" style="display:none;">
+        <p style="font-size: 0.8rem; font-weight: 700; color: #166534; margin-bottom: 8px; text-align:center;">
+          Após assinar, devolva o documento ao emitente:
+        </p>
+        <button type="button" class="btn-devolver-zap" onclick="processarLinkRemoto('zap_devolver')">
+          ✅ Devolver Assinado no WhatsApp do Emitente
+        </button>
+        <button type="button" class="btn-devolver-email" onclick="processarLinkRemoto('email_devolver')">
+          ✉️ Devolver Assinado no E-mail do Emitente
+        </button>
+        <button type="button" class="btn-link-remoto" style="margin-bottom:0;" onclick="processarLinkRemoto('copiar')">
+          📋 Copiar Link Atualizado
+        </button>
+      </div>
+
+      <small id="statusLinkRemoto" style="display:block; text-align:center; font-size:0.76rem; color:#059669; margin-top:6px;"></small>
+    </div>
 
     <button id="btnGerarPrincipal" class="btn-primary" onclick="abrirCheckout()">
-      Gerar PDF Oficial Limpo + Anexos (R$ 7,90)
+      Gerar PDF Oficial Limpo (R$ 2,90)
     </button>
 
     <details class="info-juridica-box">
       <summary>⚖️ Validade Jurídica & Como Assinar à Distância (Clique para ver)</summary>
       <ul>
-        <li><strong>Dispensa Cartório:</strong> Contratos particulares têm plena validade jurídica pelo Código Civil (art. 107) e força de título executivo com 2 testemunhas (art. 784, III do CPC), exceto escritura pública de imóvel ou transferência no DETRAN.</li>
-        <li><strong>Outra parte ou testemunhas à distância:</strong> Assine o seu quadro, clique em <em>"Copiar Link Travado..."</em> e envie no WhatsApp. Quem receber verá o contrato bloqueado para edição e poderá apenas assinar o quadro correspondente.</li>
-        <li><strong>Com GOV.BR ou Certificado Digital (e-CPF / e-CNPJ A1/A3):</strong> Deixe o quadro na tela em branco, baixe o PDF limpo e assine gratuitamente em <strong>assinador.iti.br</strong> ou no <strong>Adobe Acrobat Reader</strong> (validade equivalente à firma reconhecida).</li>
+        <li><strong>Dispensa Cartório:</strong> Declarações particulares têm plena validade legal pela Lei nº 7.115/1983 e Lei nº 13.726/2018 (proibida a exigência de reconhecimento de firma por órgãos públicos, salvo dúvida fundada).</li>
+        <li><strong>Outra pessoa à distância:</strong> Preencha os dados, informe seu WhatsApp/E-mail e envie o link travado. Ao assinar, a pessoa clica em devolver e o link atualizado volta direto para você baixar o PDF final.</li>
+        <li><strong>Com GOV.BR ou Certificado Digital (e-CPF / e-CNPJ A1/A3):</strong> Deixe o quadro na tela em branco, baixe o PDF limpo e assine gratuitamente em <strong>assinador.iti.br</strong> ou no <strong>Adobe Acrobat Reader</strong>.</li>
       </ul>
     </details>
 
     <div style="margin-top: 10px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; display: flex; align-items: center; gap: 10px; font-size: 0.78rem; color: #475569; line-height: 1.45;">
       <span style="font-size: 1.1rem;">🔒</span>
       <span>
-        <strong>Privacidade LGPD:</strong> Seus documentos anexados e assinaturas são processados localmente no navegador e <strong>nunca ficam salvos</strong> em banco de dados (links remotos expiram automaticamente em 24h).
+        <strong>Privacidade LGPD:</strong> Seus dados e assinaturas são processados localmente no navegador e <strong>nunca ficam salvos</strong> em banco de dados (links remotos expiram automaticamente em 24h).
         <a href="https://jaraguahub.com.br/privacidade.html" target="_blank" rel="noopener" style="color: #1d4ed8; text-decoration: underline;">Política de Privacidade</a>.
       </span>
     </div>
@@ -445,54 +462,68 @@
 
   <div class="preview-wrapper">
     <div class="preview-toolbar">
-      <span>Pré-visualização em Tempo Real (Formato A4)</span>
-      <span id="badgeAnexos">0 anexo(s) incluído(s)</span>
+      <span>Pré-visualização Oficial A4 (Pronto para Impressão)</span>
+      <span>Formato Jurídico Padrão</span>
     </div>
     <div id="documento-a4">
       <div class="watermark" id="marcaDagua">PRÉ-VISUALIZAÇÃO • JARAGUÁ HUB</div>
-      <div id="conteudoContrato"></div>
-      <div class="selo-autenticidade" id="rodapeAutenticidade"></div>
+      <div id="conteudoDoc"></div>
+      <div class="rodape-hash" id="rodapeDoc"></div>
     </div>
   </div>
 </div>
 
+<!-- Modal Checkout -->
 <div class="modal-bg" id="modalCheckout">
   <div class="modal">
     <span style="display: inline-block; background: #ecfdf5; color: #059669; font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 20px; margin-bottom: 10px;">🔒 Pagamento 100% Seguro</span>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <h3 style="color:var(--primary);">Finalizar Documento Oficial</h3>
+      <h3 style="color:var(--primary);">Baixar PDF Oficial</h3>
       <button onclick="fecharCheckout()" style="border:none; background:none; font-size:1.3rem; cursor:pointer;">✕</button>
     </div>
     <p style="font-size:0.88rem; color:#475569; margin-bottom:12px;">
-      Após a confirmação do pagamento de <strong>R$ 7,90</strong>, o download do seu contrato completo em PDF A4 (com assinaturas, selo de autenticidade, anexos integrados e sem marca d'água) iniciará automaticamente.
+      Após confirmar o pagamento de <strong>R$ 2,90</strong>, o download do seu PDF em alta definição sem marca d'água iniciará automaticamente.
     </p>
     <label>Seu E-mail para Comprovante</label>
     <input type="email" id="payerEmail" placeholder="seuemail@exemplo.com" />
     <div id="paymentBrick_container"></div>
     <div id="pixResultado" class="pix-box" style="display:none;">
-      <p style="font-weight:700; color:var(--primary); margin-bottom:8px;">Escaneie o QR Code Pix abaixo:</p>
+      <p style="font-weight:700; color:var(--primary); margin-bottom:8px;">Escaneie o QR Code Pix:</p>
       <img id="pixImg" src="" alt="QR Code Pix" />
       <textarea id="pixCopiaCola" rows="3" readonly style="margin-top:8px; font-size:0.78rem;"></textarea>
       <button class="btn-primary" style="margin-top:6px; padding:10px;" onclick="copiarPix()">Copiar Código Pix</button>
-      <p style="font-size:0.82rem; color:#059669; margin-top:8px;">Aguardando confirmação automática do pagamento...</p>
+      <p style="font-size:0.82rem; color:#059669; margin-top:8px;">Aguardando confirmação automática...</p>
     </div>
   </div>
 </div>
 
 <script>
-  let anexos = [];
+  let assinaturasData = { p1: '', t1: '', t2: '' };
+  let assinaturasTravadas = { p1: false, t1: false, t2: false };
+  let modoSomenteAssinatura = false;
+  let zapEmitenteSalvo = '';
+  let emailEmitenteSalvo = '';
   let mpPublicKey = '';
   let modoGratuitoAtivo = false;
   let intervalStatus = null;
-  let modoSomenteAssinatura = false;
-  let assinaturasData = { p1: '', p2: '', t1: '', t2: '' };
-  let assinaturasTravadas = { p1: false, p2: false, t1: false, t2: false };
-  let dadosCepCache = { p1: null, p2: null, imovel: null };
+  let dadosCepCache = { p1: null, p2: null };
+  let codigoHash = 'JH-DC-' + Math.floor(1000 + Math.random() * 9000);
 
-  let codigoDocumento = 'JH-' + Math.floor(1000 + Math.random() * 9000) + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+  function mascaraZapEmitente() {
+    const el = document.getElementById('zapEmitente');
+    if (!el) return;
+    let d = el.value.replace(/\D/g, '').slice(0, 11);
+    if (d.length > 6) {
+      el.value = `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+    } else if (d.length > 2) {
+      el.value = `(${d.slice(0, 2)}) ${d.slice(2)}`;
+    } else {
+      el.value = d;
+    }
+  }
 
   function alternarQuadrosTestemunhas() {
-    const ativo = document.getElementById('optTestemunhas').checked;
+    const ativo = document.getElementById('incluirTestemunhas').value === 'sim';
     document.getElementById('quadrosTestemunhasWrap').style.display = ativo ? 'grid' : 'none';
   }
 
@@ -503,14 +534,15 @@
     v = v.replace(/(\d{3})(\d)/, '$1.$2');
     v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
     el.value = v;
-    renderizarContrato();
+    renderizar();
   }
 
   function travarAssinaturaJaFeita(chave) {
     const suf = chave.toUpperCase();
     assinaturasTravadas[chave] = true;
     const card = document.getElementById('cardSig' + suf);
-    const canvas = document.getElementById('canvasSig' + suf);
+    const canvasId = chave === 'p1' ? 'canvasAss' : 'canvasSig' + suf;
+    const canvas = document.getElementById(canvasId);
     const btnClear = document.getElementById('btnClear' + suf);
     if (card) card.classList.add('travado');
     if (canvas) canvas.classList.add('canvas-travado');
@@ -522,171 +554,6 @@
       const inpCpf = document.getElementById(chave + 'Cpf');
       if (inpNome && inpNome.value.trim()) inpNome.readOnly = true;
       if (inpCpf && inpCpf.value.trim()) inpCpf.readOnly = true;
-    }
-  }
-
-  // --- LINK CURTO DE ASSINATURA REMOTA (EXPIRA EM 24H NA MEMÓRIA DO SERVIDOR) ---
-  async function copiarLinkAssinaturaRemota() {
-    if (!modoSomenteAssinatura) {
-      revisarOrtografiaTexto(true);
-    }
-    const statusEl = document.getElementById('statusLinkRemoto');
-    statusEl.style.color = '#1d4ed8';
-    statusEl.innerText = 'Gerando link travado para WhatsApp...';
-
-    const pacote = {
-      cod: codigoDocumento,
-      tipo: document.getElementById('tipoContrato').value,
-      p1Tipo: document.getElementById('p1Tipo').value,
-      p1Doc: document.getElementById('p1Doc').value,
-      p1Nome: document.getElementById('p1Nome').value,
-      p1Rg: document.getElementById('p1Rg').value,
-      p1Qual: document.getElementById('p1Qual').value,
-      p1Cep: document.getElementById('p1Cep').value,
-      p1Num: document.getElementById('p1Num').value,
-      p1End: document.getElementById('p1End').value,
-      p2Tipo: document.getElementById('p2Tipo').value,
-      p2Doc: document.getElementById('p2Doc').value,
-      p2Nome: document.getElementById('p2Nome').value,
-      p2Rg: document.getElementById('p2Rg').value,
-      p2Qual: document.getElementById('p2Qual').value,
-      p2Cep: document.getElementById('p2Cep').value,
-      p2Num: document.getElementById('p2Num').value,
-      p2End: document.getElementById('p2End').value,
-      obj: document.getElementById('detalheObjeto')?.value || '',
-      ex1: document.getElementById('extra1')?.value || '',
-      ex2: document.getElementById('extra2')?.value || '',
-      val: document.getElementById('valorContrato').value,
-      pag: document.getElementById('formaPagamento').value,
-      prz: document.getElementById('prazoContrato').value,
-      cid: document.getElementById('cidadeForo').value,
-      m: document.getElementById('optMulta').checked ? 1 : 0,
-      s: document.getElementById('optSigilo').checked ? 1 : 0,
-      t: document.getElementById('optTestemunhas').checked ? 1 : 0,
-      t1Nome: document.getElementById('t1Nome').value,
-      t1Cpf: document.getElementById('t1Cpf').value,
-      t2Nome: document.getElementById('t2Nome').value,
-      t2Cpf: document.getElementById('t2Cpf').value,
-      a1: assinaturasData.p1 || '',
-      a2: assinaturasData.p2 || '',
-      at1: assinaturasData.t1 || '',
-      at2: assinaturasData.t2 || ''
-    };
-
-    try {
-      const resp = await fetch('/api/compartilhar', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(pacote)
-      });
-      if (!resp.ok) throw new Error('Erro no servidor');
-      const { id } = await resp.json();
-
-      const urlFinal = `${window.location.origin}${window.location.pathname}?r=${id}`;
-
-      try {
-        await navigator.clipboard.writeText(urlFinal);
-        statusEl.style.color = '#059669';
-        statusEl.innerText = `✓ Link travado copiado (${urlFinal})! Válido por 24h. Quem abrir poderá apenas assinar.`;
-      } catch (clipErr) {
-        prompt('Copie o link travado abaixo e envie no WhatsApp (válido por 24h):', urlFinal);
-      }
-    } catch (e) {
-      statusEl.style.color = '#dc2626';
-      statusEl.innerText = '✕ Não foi possível gerar o link agora. Verifique se o server.js foi atualizado.';
-    }
-  }
-
-  async function carregarDadosDoLinkRemoto() {
-    const params = new URLSearchParams(window.location.search);
-    const idRemoto = params.get('r');
-    if (!idRemoto) return;
-
-    try {
-      const resp = await fetch(`/api/compartilhar/${encodeURIComponent(idRemoto)}`);
-      if (!resp.ok) {
-        alert('Este link de assinatura já expirou (prazo de 24 horas) ou é inválido.');
-        return;
-      }
-      const d = await resp.json();
-
-      modoSomenteAssinatura = true;
-      if (d.cod) codigoDocumento = d.cod;
-      if (d.tipo) document.getElementById('tipoContrato').value = d.tipo;
-      atualizarCamposEspecificos();
-
-      if (d.p1Tipo) { document.getElementById('p1Tipo').value = d.p1Tipo; aoMudarTipoPessoa('p1'); }
-      if (d.p1Doc) document.getElementById('p1Doc').value = d.p1Doc;
-      if (d.p1Nome) document.getElementById('p1Nome').value = d.p1Nome;
-      if (d.p1Rg) document.getElementById('p1Rg').value = d.p1Rg;
-      if (d.p1Qual) document.getElementById('p1Qual').value = d.p1Qual;
-      if (d.p1Cep) document.getElementById('p1Cep').value = d.p1Cep;
-      if (d.p1Num) document.getElementById('p1Num').value = d.p1Num;
-      if (d.p1End) document.getElementById('p1End').value = d.p1End;
-
-      if (d.p2Tipo) { document.getElementById('p2Tipo').value = d.p2Tipo; aoMudarTipoPessoa('p2'); }
-      if (d.p2Doc) document.getElementById('p2Doc').value = d.p2Doc;
-      if (d.p2Nome) document.getElementById('p2Nome').value = d.p2Nome;
-      if (d.p2Rg) document.getElementById('p2Rg').value = d.p2Rg;
-      if (d.p2Qual) document.getElementById('p2Qual').value = d.p2Qual;
-      if (d.p2Cep) document.getElementById('p2Cep').value = d.p2Cep;
-      if (d.p2Num) document.getElementById('p2Num').value = d.p2Num;
-      if (d.p2End) document.getElementById('p2End').value = d.p2End;
-
-      if (d.obj && document.getElementById('detalheObjeto')) document.getElementById('detalheObjeto').value = d.obj;
-      if (d.ex1 && document.getElementById('extra1')) document.getElementById('extra1').value = d.ex1;
-      if (d.ex2 && document.getElementById('extra2')) document.getElementById('extra2').value = d.ex2;
-      if (d.val) document.getElementById('valorContrato').value = d.val;
-      if (d.pag) document.getElementById('formaPagamento').value = d.pag;
-      if (d.prz) document.getElementById('prazoContrato').value = d.prz;
-      if (d.cid) document.getElementById('cidadeForo').value = d.cid;
-
-      document.getElementById('optMulta').checked = Boolean(d.m);
-      document.getElementById('optSigilo').checked = Boolean(d.s);
-      document.getElementById('optTestemunhas').checked = Boolean(d.t);
-      alternarQuadrosTestemunhas();
-
-      if (d.t1Nome) document.getElementById('t1Nome').value = d.t1Nome;
-      if (d.t1Cpf) document.getElementById('t1Cpf').value = d.t1Cpf;
-      if (d.t2Nome) document.getElementById('t2Nome').value = d.t2Nome;
-      if (d.t2Cpf) document.getElementById('t2Cpf').value = d.t2Cpf;
-
-      // Bloqueia totalmente o formulário de edição para impedir adulteração
-      const blocoEdicao = document.getElementById('blocoEdicaoFormulario');
-      blocoEdicao.style.display = 'none';
-      blocoEdicao.querySelectorAll('input, select, textarea, button').forEach(el => {
-        el.disabled = true;
-      });
-
-      document.getElementById('tituloSecaoAssinaturas').innerText = 'Assinatura Digital do Contrato';
-      document.getElementById('btnCopiarLinkRemoto').innerText = '📲 Copiar Link Atualizado para Próxima Assinatura';
-
-      // Carrega e trava as assinaturas que já foram feitas anteriormente
-      if (d.a1) {
-        assinaturasData.p1 = d.a1;
-        desenharImagemNoCanvas('canvasSigP1', d.a1);
-        travarAssinaturaJaFeita('p1');
-      }
-      if (d.a2) {
-        assinaturasData.p2 = d.a2;
-        desenharImagemNoCanvas('canvasSigP2', d.a2);
-        travarAssinaturaJaFeita('p2');
-      }
-      if (d.at1) {
-        assinaturasData.t1 = d.at1;
-        desenharImagemNoCanvas('canvasSigT1', d.at1);
-        travarAssinaturaJaFeita('t1');
-      }
-      if (d.at2) {
-        assinaturasData.t2 = d.at2;
-        desenharImagemNoCanvas('canvasSigT2', d.at2);
-        travarAssinaturaJaFeita('t2');
-      }
-
-      document.getElementById('bannerAssinaturaRemota').style.display = 'block';
-      renderizarContrato();
-    } catch (e) {
-      console.error('Erro ao carregar contrato remoto:', e);
     }
   }
 
@@ -702,313 +569,11 @@
     img.src = dataUrl;
   }
 
-  // --- BUSCA AUTOMÁTICA DE DADOS DA EMPRESA + IE POR CNPJ (COM 3 FONTES DE BACKUP) ---
-  async function consultarCnpjReceita(prefixo, cnpjLimpo) {
-    const status = document.getElementById('statusDoc' + prefixo.toUpperCase());
-    status.className = 'doc-status';
-    status.innerText = '✓ CNPJ válido • Buscando dados e IE...';
-
-    try {
-      let dados = null;
-
-      try {
-        const respWs = await fetch(`https://publica.cnpj.ws/cnpj/${cnpjLimpo}`);
-        if (respWs.ok) {
-          const j2 = await respWs.json();
-          const est = j2.estabelecimento || {};
-          const tipoLog = est.tipo_logradouro ? est.tipo_logradouro + ' ' : '';
-          const ufEmpresa = est.estado?.sigla || '';
-
-          let ieEncontrada = '';
-          if (Array.isArray(est.inscricoes_estaduais) && est.inscricoes_estaduais.length > 0) {
-            const ativas = est.inscricoes_estaduais.filter(i => i.ativo);
-            const daUf = ativas.find(i => i.estado?.sigla === ufEmpresa) || ativas[0] || est.inscricoes_estaduais[0];
-            if (daUf && daUf.inscricao_estadual) {
-              ieEncontrada = daUf.inscricao_estadual;
-            }
-          }
-
-          dados = {
-            razao: j2.razao_social || est.nome_fantasia || '',
-            cep: (est.cep || '').replace(/\D/g, ''),
-            logradouro: `${tipoLog}${est.logradouro || ''}`.trim(),
-            numero: est.numero || '',
-            complemento: est.complemento || '',
-            bairro: est.bairro || '',
-            municipio: est.cidade?.nome || '',
-            uf: ufEmpresa,
-            situacao: est.situacao_cadastral || 'Ativa',
-            ie: ieEncontrada
-          };
-        }
-      } catch (e1) {}
-
-      if (!dados || !dados.razao) {
-        try {
-          const respBr = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpjLimpo}`);
-          if (respBr.ok) {
-            const j = await respBr.json();
-            const tipoLog = j.descricao_tipo_de_logradouro ? j.descricao_tipo_de_logradouro + ' ' : '';
-            dados = {
-              razao: j.razao_social || j.nome_fantasia || '',
-              cep: (j.cep || '').replace(/\D/g, ''),
-              logradouro: `${tipoLog}${j.logradouro || ''}`.trim(),
-              numero: j.numero || '',
-              complemento: j.complemento || '',
-              bairro: j.bairro || '',
-              municipio: j.municipio || '',
-              uf: j.uf || '',
-              situacao: j.descricao_situacao_cadastral || 'ATIVA',
-              ie: ''
-            };
-          }
-        } catch (e2) {}
-      }
-
-      if (!dados || !dados.razao) {
-        try {
-          const respMr = await fetch(`https://minhareceita.org/${cnpjLimpo}`);
-          if (respMr.ok) {
-            const m = await respMr.json();
-            const tipoLog = m.descricao_tipo_de_logradouro ? m.descricao_tipo_de_logradouro + ' ' : '';
-            dados = {
-              razao: m.razao_social || m.nome_fantasia || '',
-              cep: (m.cep || '').replace(/\D/g, ''),
-              logradouro: `${tipoLog}${m.logradouro || ''}`.trim(),
-              numero: m.numero || '',
-              complemento: m.complemento || '',
-              bairro: m.bairro || '',
-              municipio: m.municipio || '',
-              uf: m.uf || '',
-              situacao: m.descricao_situacao_cadastral || 'ATIVA',
-              ie: ''
-            };
-          }
-        } catch (e3) {}
-      }
-
-      if (!dados || !dados.razao) {
-        status.className = 'doc-status ok';
-        status.innerText = '✓ CNPJ válido (preencha os dados abaixo)';
-        return;
-      }
-
-      document.getElementById(prefixo + 'Nome').value = dados.razao;
-
-      const campoRg = document.getElementById(prefixo + 'Rg');
-      if (dados.ie) {
-        campoRg.value = dados.ie;
-        tratarRgIe(prefixo);
-      } else {
-        campoRg.value = '';
-        campoRg.className = '';
-        document.getElementById('statusRg' + prefixo.toUpperCase()).innerText = '';
-      }
-
-      const cepFormatado = dados.cep.length === 8
-        ? dados.cep.slice(0, 5) + '-' + dados.cep.slice(5)
-        : dados.cep;
-
-      const numComp = [dados.numero, dados.complemento].filter(Boolean).join(', ');
-      document.getElementById(prefixo + 'Cep').value = cepFormatado;
-      document.getElementById(prefixo + 'Num').value = numComp;
-
-      dadosCepCache[prefixo] = {
-        logradouro: dados.logradouro,
-        bairro: dados.bairro,
-        localidade: dados.municipio,
-        uf: dados.uf,
-        cep: cepFormatado
-      };
-
-      montarEndereco(prefixo);
-
-      const campoForo = document.getElementById('cidadeForo');
-      if (campoForo && !campoForo.value.trim() && dados.municipio && dados.uf) {
-        campoForo.value = `${dados.municipio} - ${dados.uf}`;
-      }
-
-      status.className = 'doc-status ok';
-      status.innerText = dados.ie
-        ? `✓ CNPJ ${dados.situacao} • Dados e IE preenchidos!`
-        : `✓ CNPJ ${dados.situacao} • Dados preenchidos!`;
-      renderizarContrato();
-    } catch (err) {
-      status.className = 'doc-status ok';
-      status.innerText = '✓ CNPJ válido (consulta offline no momento)';
-    }
-  }
-
-  // --- BUSCA AUTOMÁTICA DE CEP (VIACEP) ---
-  async function buscarCep(alvo) {
-    const suf = alvo.charAt(0).toUpperCase() + alvo.slice(1);
-    const campoCep = document.getElementById(alvo + 'Cep');
-    const status = document.getElementById('statusCep' + suf);
-    if (!campoCep) return;
-
-    let digits = campoCep.value.replace(/\D/g, '').slice(0, 8);
-    campoCep.value = digits.length > 5 ? digits.slice(0, 5) + '-' + digits.slice(5) : digits;
-
-    if (digits.length < 8) {
-      campoCep.className = '';
-      if (status) status.innerText = digits.length > 0 ? `Digitando CEP (${digits.length}/8)...` : '';
-      return;
-    }
-
-    if (status) {
-      status.className = 'doc-status';
-      status.innerText = 'Buscando endereço...';
-    }
-
-    try {
-      const resp = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
-      const data = await resp.json();
-
-      if (data.erro) {
-        campoCep.className = 'input-invalido';
-        if (status) {
-          status.className = 'doc-status erro';
-          status.innerText = '✕ CEP não encontrado';
-        }
-        dadosCepCache[alvo] = null;
-        return;
-      }
-
-      campoCep.className = 'input-valido';
-      if (status) {
-        status.className = 'doc-status ok';
-        status.innerText = '✓ Endereço localizado';
-      }
-
-      dadosCepCache[alvo] = {
-        logradouro: data.logradouro || '',
-        bairro: data.bairro || '',
-        localidade: data.localidade || '',
-        uf: data.uf || '',
-        cep: campoCep.value
-      };
-
-      const campoForo = document.getElementById('cidadeForo');
-      if (campoForo && !campoForo.value.trim() && data.localidade && data.uf) {
-        campoForo.value = `${data.localidade} - ${data.uf}`;
-      }
-
-      montarEndereco(alvo);
-
-      const campoNum = document.getElementById(alvo + 'Num');
-      if (campoNum) campoNum.focus();
-    } catch (e) {
-      if (status) {
-        status.className = 'doc-status erro';
-        status.innerText = 'Erro ao consultar CEP';
-      }
-    }
-  }
-
-  function montarEndereco(alvo) {
-    const info = dadosCepCache[alvo];
-    const num = (document.getElementById(alvo + 'Num')?.value || '').trim();
-    if (!info) {
-      renderizarContrato();
-      return;
-    }
-
-    const numTexto = num ? `, nº ${num}` : ', nº S/N';
-    const ruaParte = info.logradouro ? `${info.logradouro}${numTexto}` : `Nº ${num || 'S/N'}`;
-    const bairroParte = info.bairro ? `, ${info.bairro}` : '';
-    const enderecoCompleto = `${ruaParte}${bairroParte}, ${info.localidade} - ${info.uf}, CEP ${info.cep}`;
-
-    if (alvo === 'imovel') {
-      const campoObj = document.getElementById('detalheObjeto');
-      if (campoObj) {
-        const atual = campoObj.value;
-        const prefixoImovel = `Imóvel situado na ${enderecoCompleto}`;
-        if (!atual.trim() || atual.startsWith('Imóvel situado na ')) {
-          const complementoDesc = atual.includes(' — ') ? ' — ' + atual.split(' — ').slice(1).join(' — ') : '';
-          campoObj.value = prefixoImovel + complementoDesc;
-        }
-      }
-    } else {
-      const campoEnd = document.getElementById(alvo + 'End');
-      if (campoEnd) campoEnd.value = enderecoCompleto;
-    }
-    renderizarContrato();
-  }
-
-  // --- QUADROS DE ASSINATURA DIGITAL (CANVAS) ---
-  function inicializarCanvasAssinatura(parte, canvasId) {
-    const canvas = document.getElementById(canvasId);
-    const ctx = canvas.getContext('2d');
-    let desenhando = false;
-
-    function ajustarResolucao() {
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width || 210;
-      canvas.height = rect.height || 90;
-      ctx.strokeStyle = '#0f2942';
-      ctx.lineWidth = 2.1;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-    }
-    ajustarResolucao();
-
-    function obterPosicao(e) {
-      const rect = canvas.getBoundingClientRect();
-      const touch = e.touches ? e.touches[0] : e;
-      return {
-        x: touch.clientX - rect.left,
-        y: touch.clientY - rect.top
-      };
-    }
-
-    function iniciar(e) {
-      if (assinaturasTravadas[parte]) return;
-      e.preventDefault();
-      desenhando = true;
-      const pos = obterPosicao(e);
-      ctx.beginPath();
-      ctx.moveTo(pos.x, pos.y);
-    }
-
-    function mover(e) {
-      if (!desenhando || assinaturasTravadas[parte]) return;
-      e.preventDefault();
-      const pos = obterPosicao(e);
-      ctx.lineTo(pos.x, pos.y);
-      ctx.stroke();
-    }
-
-    function finalizar() {
-      if (!desenhando) return;
-      desenhando = false;
-      assinaturasData[parte] = canvas.toDataURL('image/png');
-      renderizarContrato();
-    }
-
-    canvas.addEventListener('mousedown', iniciar);
-    canvas.addEventListener('mousemove', mover);
-    window.addEventListener('mouseup', finalizar);
-
-    canvas.addEventListener('touchstart', iniciar, { passive: false });
-    canvas.addEventListener('touchmove', mover, { passive: false });
-    canvas.addEventListener('touchend', finalizar);
-  }
-
-  function limparAssinatura(parte) {
-    if (assinaturasTravadas[parte]) return;
-    const mapa = { p1: 'canvasSigP1', p2: 'canvasSigP2', t1: 'canvasSigT1', t2: 'canvasSigT2' };
-    const canvas = document.getElementById(mapa[parte]);
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    assinaturasData[parte] = '';
-    renderizarContrato();
-  }
-
   // --- FORMATAÇÃO DE NOMES PRÓPRIOS E CORRETOR ORTOGRÁFICO AUTOMÁTICO ---
   function formatarNomeProprioBr(texto) {
     if (!texto) return texto;
     const preposicoes = new Set(['da', 'de', 'do', 'das', 'dos', 'e', 'em', 'na', 'no', 'nas', 'nos', 'a', 'o', 'as', 'os']);
-    const siglas = new Set(['ltda', 'me', 'epp', 'eireli', 's/a', 'sa', 's.a.', 'cnpj', 'cpf', 'rg', 'ie', 'sp', 'rj', 'mg', 'rs', 'pr', 'sc', 'ba', 'pe', 'ce', 'df', 'go', 'es', 'mt', 'ms', 'pa', 'am', 'ma', 'pb', 'rn', 'al', 'se', 'pi', 'ro', 'to', 'ac', 'ap', 'rr']);
+    const siglas = new Set(['ltda', 'me', 'epp', 'eireli', 's/a', 'sa', 's.a.', 'cnpj', 'cpf', 'rg', 'ssp', 'detran', 'inss', 'sp', 'rj', 'mg', 'rs', 'pr', 'sc', 'ba', 'pe', 'ce', 'df', 'go', 'es', 'mt', 'ms', 'pa', 'am', 'ma', 'pb', 'rn', 'al', 'se', 'pi', 'ro', 'to', 'ac', 'ap', 'rr']);
 
     return texto
       .replace(/\s{2,}/g, ' ')
@@ -1028,20 +593,16 @@
     [/\bsera\b/gi, 'será'], [/\bserao\b/gi, 'serão'], [/\bja\b/gi, 'já'],
     [/\bate\b/gi, 'até'], [/\bso\b/gi, 'só'], [/\bmes\b/gi, 'mês'],
     [/\bnumero\b/gi, 'número'], [/\bendereco\b/gi, 'endereço'],
-    [/\bimovel\b/gi, 'imóvel'], [/\bimoveis\b/gi, 'imóveis'], [/\bveiculo\b/gi, 'veículo'],
-    [/\bveiculos\b/gi, 'veículos'], [/\bservico\b/gi, 'serviço'], [/\bservicos\b/gi, 'serviços'],
+    [/\bimovel\b/gi, 'imóvel'], [/\bveiculo\b/gi, 'veículo'],
+    [/\bservico\b/gi, 'serviço'], [/\bservicos\b/gi, 'serviços'],
     [/\bmanutencao\b/gi, 'manutenção'], [/\binstalacao\b/gi, 'instalação'],
-    [/\bconstrucao\b/gi, 'construção'], [/\blocacao\b/gi, 'locação'],
-    [/\bcondominio\b/gi, 'condomínio'], [/\btransferencia\b/gi, 'transferência'],
-    [/\bproprietario\b/gi, 'proprietário'], [/\bdivida\b/gi, 'dívida'],
-    [/\bcredito\b/gi, 'crédito'], [/\bdebito\b/gi, 'débito'],
-    [/\bclausula\b/gi, 'cláusula'], [/\brescisao\b/gi, 'rescisão'],
-    [/\bobservacao\b/gi, 'observação'], [/\bobservacoes\b/gi, 'observações'],
-    [/\bdescricao\b/gi, 'descrição'], [/\bdocumentacao\b/gi, 'documentação'],
-    [/\btecnico\b/gi, 'técnico'], [/\btecnica\b/gi, 'técnica'],
-    [/\beletrica\b/gi, 'elétrica'], [/\bhidraulica\b/gi, 'hidráulica'],
-    [/\barea\b/gi, 'área'], [/\bmatricula\b/gi, 'matrícula'], [/\bcartorio\b/gi, 'cartório'],
-    [/\ba vista\b/gi, 'à vista'], [/\bpublico\b/gi, 'público'],
+    [/\btransferencia\b/gi, 'transferência'], [/\bproprietario\b/gi, 'proprietário'],
+    [/\bprocuracao\b/gi, 'procuração'], [/\bdeclaracao\b/gi, 'declaração'],
+    [/\bresidencia\b/gi, 'residência'], [/\bautonomo\b/gi, 'autônomo'],
+    [/\bautonoma\b/gi, 'autônoma'], [/\bhipossuficiencia\b/gi, 'hipossuficiência'],
+    [/\bautorizacao\b/gi, 'autorização'], [/\bdocumentacao\b/gi, 'documentação'],
+    [/\borgao\b/gi, 'órgão'], [/\bpublico\b/gi, 'público'],
+    [/\beletrica\b/gi, 'elétrica'], [/\btecnico\b/gi, 'técnico'],
     [/\bjoao\b/gi, 'João'], [/\bjose\b/gi, 'José'], [/\bantonio\b/gi, 'Antônio'],
     [/\bmarcio\b/gi, 'Márcio'], [/\bfabio\b/gi, 'Fábio'], [/\bsergio\b/gi, 'Sérgio'],
     [/\bandre\b/gi, 'André'], [/\bvinicius\b/gi, 'Vinícius'], [/\bpatricia\b/gi, 'Patrícia'],
@@ -1069,9 +630,7 @@
     return limpo;
   }
 
-  function revisarOrtografiaTexto(silencioso = false) {
-    let alteracoes = 0;
-
+  function higienizarCamposDeclaraPro() {
     ['t1Nome', 't2Nome'].forEach(id => {
       const el = document.getElementById(id);
       if (el && !el.readOnly && el.value.trim()) {
@@ -1080,54 +639,302 @@
     });
 
     if (!modoSomenteAssinatura) {
-      ['p1Nome', 'p2Nome', 'cidadeForo'].forEach(id => {
+      ['p1Nome', 'p2Nome', 'cidadeAss'].forEach(id => {
         const el = document.getElementById(id);
         if (el && el.value.trim()) {
-          const antes = el.value;
-          const corrigidoAcentos = aplicarCorretorEmTexto(antes);
-          const depois = formatarNomeProprioBr(corrigidoAcentos);
-          if (antes !== depois) {
-            el.value = depois;
-            alteracoes++;
-          }
+          el.value = formatarNomeProprioBr(aplicarCorretorEmTexto(el.value));
         }
       });
 
-      ['p1Qual', 'p1End', 'p2Qual', 'p2End', 'detalheObjeto', 'formaPagamento', 'prazoContrato'].forEach(id => {
+      ['p1Nac', 'p1Civil', 'p1Prof', 'p2Nac', 'p2Civil', 'p2Prof'].forEach(id => {
         const el = document.getElementById(id);
         if (el && el.value.trim()) {
-          const antes = el.value;
-          const depois = aplicarCorretorEmTexto(antes);
-          if (antes !== depois) {
-            el.value = depois;
-            alteracoes++;
-          }
+          el.value = aplicarCorretorEmTexto(el.value).toLowerCase();
+        }
+      });
+
+      ['p1End', 'p2End', 'campoExtra1', 'campoExtra2', 'textoDetalhes', 'validadeDoc'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.value.trim()) {
+          el.value = aplicarCorretorEmTexto(el.value);
         }
       });
     }
 
-    renderizarContrato();
-    const aviso = document.getElementById('statusRevisao');
-    if (aviso && !silencioso) {
-      aviso.innerText = alteracoes > 0
-        ? `✓ Revisão concluída: ${alteracoes} campo(s) corrigido(s) e capitalizado(s)!`
-        : '✓ Nenhum erro ortográfico ou de capitalização encontrado.';
-    }
+    renderizar();
   }
 
   document.addEventListener('focusout', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') && e.target.type !== 'email') {
-      revisarOrtografiaTexto(true);
+      higienizarCamposDeclaraPro();
     }
   });
 
-  // --- VALIDADORES MATEMÁTICOS DE CPF E CNPJ ---
-  function validarCPF(cpf) {
+  // --- ENVIO E DEVOLUÇÃO POR WHATSAPP, E-MAIL OU LINK CURTO ---
+  async function processarLinkRemoto(acao) {
+    higienizarCamposDeclaraPro();
+    const statusEl = document.getElementById('statusLinkRemoto');
+    statusEl.style.color = '#1d4ed8';
+    statusEl.innerText = 'Preparando documento seguro...';
+
+    const zapAtual = modoSomenteAssinatura
+      ? zapEmitenteSalvo
+      : (document.getElementById('zapEmitente')?.value || '').replace(/\D/g, '');
+    const emailAtual = modoSomenteAssinatura
+      ? emailEmitenteSalvo
+      : (document.getElementById('emailEmitente')?.value || '').trim();
+
+    const pacote = {
+      cod: codigoHash,
+      zap: zapAtual,
+      eml: emailAtual,
+      tipo: document.getElementById('tipoDoc').value,
+      p1Doc: document.getElementById('p1Doc').value,
+      p1Rg: document.getElementById('p1Rg').value,
+      p1Nome: document.getElementById('p1Nome').value,
+      p1Nac: document.getElementById('p1Nac').value,
+      p1Civil: document.getElementById('p1Civil').value,
+      p1Prof: document.getElementById('p1Prof').value,
+      p1Cep: document.getElementById('p1Cep').value,
+      p1Num: document.getElementById('p1Num').value,
+      p1End: document.getElementById('p1End').value,
+      cid: document.getElementById('cidadeAss').value,
+      p2Doc: document.getElementById('p2Doc').value,
+      p2Rg: document.getElementById('p2Rg').value,
+      p2Nome: document.getElementById('p2Nome').value,
+      p2Nac: document.getElementById('p2Nac').value,
+      p2Civil: document.getElementById('p2Civil').value,
+      p2Prof: document.getElementById('p2Prof').value,
+      p2Cep: document.getElementById('p2Cep').value,
+      p2Num: document.getElementById('p2Num').value,
+      p2End: document.getElementById('p2End').value,
+      ex1: document.getElementById('campoExtra1').value,
+      ex2: document.getElementById('campoExtra2').value,
+      det: document.getElementById('textoDetalhes').value,
+      val: document.getElementById('validadeDoc').value,
+      test: document.getElementById('incluirTestemunhas').value,
+      t1Nome: document.getElementById('t1Nome').value,
+      t1Cpf: document.getElementById('t1Cpf').value,
+      t2Nome: document.getElementById('t2Nome').value,
+      t2Cpf: document.getElementById('t2Cpf').value,
+      ass: assinaturasData.p1 || '',
+      at1: assinaturasData.t1 || '',
+      at2: assinaturasData.t2 || ''
+    };
+
+    try {
+      const resp = await fetch('/api/compartilhar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pacote)
+      });
+      if (!resp.ok) throw new Error('Erro no servidor');
+      const { id } = await resp.json();
+
+      const urlFinal = `${window.location.origin}${window.location.pathname}?r=${id}`;
+
+      if (acao === 'zap_enviar') {
+        const msg = encodeURIComponent(`Olá! Segue o documento oficial (Cód. ${codigoHash}) para conferência e assinatura digital:\n${urlFinal}`);
+        window.open(`https://wa.me/?text=${msg}`, '_blank');
+        statusEl.style.color = '#059669';
+        statusEl.innerText = '✓ WhatsApp aberto! Selecione o contato para enviar.';
+        return;
+      }
+
+      if (acao === 'email_enviar') {
+        const assunto = encodeURIComponent(`Assinatura de Documento Oficial — Cód. ${codigoHash}`);
+        const corpo = encodeURIComponent(`Olá,\n\nSegue o link seguro para conferência e assinatura digital do documento (Cód. ${codigoHash}):\n\n${urlFinal}\n\nEste link é válido por 24 horas.\nAtenciosamente.`);
+        window.location.href = `mailto:?subject=${assunto}&body=${corpo}`;
+        statusEl.style.color = '#059669';
+        statusEl.innerText = '✓ Aplicativo de e-mail aberto com o link pronto para envio!';
+        return;
+      }
+
+      if (acao === 'zap_devolver') {
+        const msg = encodeURIComponent(`Olá! Já assinei o documento (Cód. ${codigoHash}). Acesse o arquivo assinado neste link:\n${urlFinal}`);
+        const destino = zapAtual.length >= 10 ? `55${zapAtual}` : '';
+        window.open(`https://wa.me/${destino}?text=${msg}`, '_blank');
+        statusEl.style.color = '#059669';
+        statusEl.innerText = '✓ WhatsApp aberto para devolução direta ao emitente!';
+        return;
+      }
+
+      if (acao === 'email_devolver') {
+        const assunto = encodeURIComponent(`Devolução de Documento Assinado — Cód. ${codigoHash}`);
+        const corpo = encodeURIComponent(`Olá,\n\nInformo que o documento (Cód. ${codigoHash}) já foi assinado.\n\nAcesse o arquivo atualizado pelo link abaixo:\n${urlFinal}\n\nAtenciosamente.`);
+        window.location.href = `mailto:${encodeURIComponent(emailAtual)}?subject=${assunto}&body=${corpo}`;
+        statusEl.style.color = '#059669';
+        statusEl.innerText = emailAtual
+          ? `✓ E-mail aberto endereçado para ${emailAtual}!`
+          : '✓ Aplicativo de e-mail aberto! Preencha o destinatário e envie.';
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(urlFinal);
+        statusEl.style.color = '#059669';
+        statusEl.innerText = `✓ Link travado copiado (${urlFinal})! Válido por 24h.`;
+      } catch (clipErr) {
+        prompt('Copie o link travado abaixo (válido por 24h):', urlFinal);
+      }
+    } catch (e) {
+      statusEl.style.color = '#dc2626';
+      statusEl.innerText = '✕ Não foi possível gerar o link agora.';
+    }
+  }
+
+  async function carregarDadosDoLinkRemoto() {
+    const params = new URLSearchParams(window.location.search);
+    const idRemoto = params.get('r');
+    if (!idRemoto) return;
+
+    try {
+      const resp = await fetch(`/api/compartilhar/${encodeURIComponent(idRemoto)}`);
+      if (!resp.ok) {
+        alert('Este link de assinatura já expirou (prazo de 24 horas) ou é inválido.');
+        return;
+      }
+      const d = await resp.json();
+
+      modoSomenteAssinatura = true;
+      zapEmitenteSalvo = (d.zap || '').replace(/\D/g, '');
+      emailEmitenteSalvo = (d.eml || '').trim();
+      if (d.cod) codigoHash = d.cod;
+      if (d.tipo) document.getElementById('tipoDoc').value = d.tipo;
+      alternarCampos();
+
+      if (d.p1Doc) document.getElementById('p1Doc').value = d.p1Doc;
+      if (d.p1Rg) document.getElementById('p1Rg').value = d.p1Rg;
+      if (d.p1Nome) document.getElementById('p1Nome').value = d.p1Nome;
+      if (d.p1Nac) document.getElementById('p1Nac').value = d.p1Nac;
+      if (d.p1Civil) document.getElementById('p1Civil').value = d.p1Civil;
+      if (d.p1Prof) document.getElementById('p1Prof').value = d.p1Prof;
+      if (d.p1Cep) document.getElementById('p1Cep').value = d.p1Cep;
+      if (d.p1Num) document.getElementById('p1Num').value = d.p1Num;
+      if (d.p1End) document.getElementById('p1End').value = d.p1End;
+      if (d.cid) document.getElementById('cidadeAss').value = d.cid;
+
+      if (d.p2Doc) document.getElementById('p2Doc').value = d.p2Doc;
+      if (d.p2Rg) document.getElementById('p2Rg').value = d.p2Rg;
+      if (d.p2Nome) document.getElementById('p2Nome').value = d.p2Nome;
+      if (d.p2Nac) document.getElementById('p2Nac').value = d.p2Nac;
+      if (d.p2Civil) document.getElementById('p2Civil').value = d.p2Civil;
+      if (d.p2Prof) document.getElementById('p2Prof').value = d.p2Prof;
+      if (d.p2Cep) document.getElementById('p2Cep').value = d.p2Cep;
+      if (d.p2Num) document.getElementById('p2Num').value = d.p2Num;
+      if (d.p2End) document.getElementById('p2End').value = d.p2End;
+
+      if (d.ex1) document.getElementById('campoExtra1').value = d.ex1;
+      if (d.ex2) document.getElementById('campoExtra2').value = d.ex2;
+      if (d.det) document.getElementById('textoDetalhes').value = d.det;
+      if (d.val) document.getElementById('validadeDoc').value = d.val;
+      if (d.test) document.getElementById('incluirTestemunhas').value = d.test;
+      alternarQuadrosTestemunhas();
+
+      if (d.t1Nome) document.getElementById('t1Nome').value = d.t1Nome;
+      if (d.t1Cpf) document.getElementById('t1Cpf').value = d.t1Cpf;
+      if (d.t2Nome) document.getElementById('t2Nome').value = d.t2Nome;
+      if (d.t2Cpf) document.getElementById('t2Cpf').value = d.t2Cpf;
+
+      const blocoEdicao = document.getElementById('blocoEdicaoFormulario');
+      blocoEdicao.style.display = 'none';
+      blocoEdicao.querySelectorAll('input, select, textarea, button').forEach(el => {
+        el.disabled = true;
+      });
+
+      document.getElementById('tituloSecaoAssinaturas').innerText = 'Assinatura Digital do Documento';
+      document.getElementById('wrapContatoEmitente').style.display = 'none';
+      document.getElementById('wrapBotoesDevolucao').style.display = 'block';
+
+      if (d.ass) {
+        assinaturasData.p1 = d.ass;
+        desenharImagemNoCanvas('canvasAss', d.ass);
+        travarAssinaturaJaFeita('p1');
+      }
+      if (d.at1) {
+        assinaturasData.t1 = d.at1;
+        desenharImagemNoCanvas('canvasSigT1', d.at1);
+        travarAssinaturaJaFeita('t1');
+      }
+      if (d.at2) {
+        assinaturasData.t2 = d.at2;
+        desenharImagemNoCanvas('canvasSigT2', d.at2);
+        travarAssinaturaJaFeita('t2');
+      }
+
+      document.getElementById('bannerAssinaturaRemota').style.display = 'block';
+      renderizar();
+    } catch (e) {
+      console.error('Erro ao carregar documento remoto:', e);
+    }
+  }
+
+  function alternarCampos() {
+    const tipo = document.getElementById('tipoDoc').value;
+    const blocoP2 = document.getElementById('blocoParte2');
+    const ex1 = document.getElementById('campoExtra1Wrap');
+    const ex2 = document.getElementById('campoExtra2Wrap');
+    const lblEx1 = document.getElementById('labelExtra1');
+    const lblEx2 = document.getElementById('labelExtra2');
+    const inpEx1 = document.getElementById('campoExtra1');
+    const inpEx2 = document.getElementById('campoExtra2');
+    const lblCorpo = document.getElementById('labelTextoCorpo');
+
+    ex1.style.display = 'none';
+    ex2.style.display = 'none';
+    blocoP2.style.display = 'none';
+
+    if (tipo === 'procuracao_geral' || tipo === 'procuracao_especifica') {
+      document.getElementById('tituloSecao1').innerText = '2. Dados do Outorgante (Quem dá os poderes)';
+      document.getElementById('tituloSecao2').innerText = '3. Dados do Outorgado (Quem recebe os poderes)';
+      blocoP2.style.display = 'block';
+      lblCorpo.innerText = tipo === 'procuracao_geral'
+        ? 'Poderes Adicionais ou Ressalvas (Opcional)'
+        : 'Poderes Específicos (Ex: Transferir veículo placa ABC-1234, movimentar conta...)';
+    } else if (tipo === 'declaracao_residencia') {
+      document.getElementById('tituloSecao1').innerText = '2. Dados do Declarante';
+      ex1.style.display = 'block';
+      lblEx1.innerText = 'Nome do Titular da Conta / Proprietário do Imóvel (Se residir em imóvel de terceiros - Opcional)';
+      inpEx1.placeholder = 'Deixe em branco se declarar residência própria';
+      lblCorpo.innerText = 'Finalidade da Declaração (Opcional)';
+    } else if (tipo === 'declaracao_hipossuficiencia') {
+      document.getElementById('tituloSecao1').innerText = '2. Dados do Declarante';
+      lblCorpo.innerText = 'Finalidade (Ex: Isenção de custas processuais, inscrição em concurso, matrícula...)';
+    } else if (tipo === 'declaracao_autonomo') {
+      document.getElementById('tituloSecao1').innerText = '2. Dados do Trabalhador Autônomo';
+      ex1.style.display = 'block';
+      ex2.style.display = 'block';
+      lblEx1.innerText = 'Atividade Exercida';
+      inpEx1.placeholder = 'Ex: Prestação de serviços de manutenção elétrica e residencial';
+      lblEx2.innerText = 'Renda Média Mensal (R$)';
+      inpEx2.placeholder = 'Ex: R$ 3.800,00 (três mil e oitocentos reais)';
+      lblCorpo.innerText = 'Finalidade / Destinatário (Opcional)';
+    } else if (tipo === 'autorizacao_menor') {
+      document.getElementById('tituloSecao1').innerText = '2. Dados do Pai, Mãe ou Responsável Legal';
+      document.getElementById('tituloSecao2').innerText = '3. Dados do Acompanhante Maior de Idade';
+      blocoP2.style.display = 'block';
+      ex1.style.display = 'block';
+      ex2.style.display = 'block';
+      lblEx1.innerText = 'Nome Completo do Menor, Data de Nascimento e RG/Certidão';
+      inpEx1.placeholder = 'Ex: Lucas Silva, nascido em 10/05/2014, RG 00.000.000-0';
+      lblEx2.innerText = 'Destino da Viagem (Cidade / Estado)';
+      inpEx2.placeholder = 'Ex: Rio de Janeiro - RJ';
+      lblCorpo.innerText = 'Observações da Viagem (Opcional)';
+    } else if (tipo === 'declaracao_livre') {
+      document.getElementById('tituloSecao1').innerText = '2. Dados do Declarante';
+      ex1.style.display = 'block';
+      lblEx1.innerText = 'Título do Documento';
+      inpEx1.placeholder = 'Ex: DECLARAÇÃO DE COMPARECIMENTO';
+      lblCorpo.innerText = 'Texto Completo da Declaração';
+    }
+  }
+
+  function checarCpf(cpf) {
     cpf = cpf.replace(/\D/g, '');
-    if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+    if (cpf.length !== 11 || /^(\d)\1+$/.test(cpf)) return false;
     let soma = 0;
     for (let i = 0; i < 9; i++) soma += parseInt(cpf.charAt(i)) * (10 - i);
-    let resto = (soma * 10) % 11;
+    let resto = 11 - (soma % 11);
     if (resto === 10 || resto === 11) resto = 0;
     if (resto !== parseInt(cpf.charAt(9))) return false;
     soma = 0;
@@ -1137,9 +944,9 @@
     return resto === parseInt(cpf.charAt(10));
   }
 
-  function validarCNPJ(cnpj) {
+  function checarCnpj(cnpj) {
     cnpj = cnpj.replace(/\D/g, '');
-    if (cnpj.length !== 14 || /^(\d)\1{13}$/.test(cnpj)) return false;
+    if (cnpj.length !== 14 || /^(\d)\1+$/.test(cnpj)) return false;
     let tamanho = cnpj.length - 2;
     let numeros = cnpj.substring(0, tamanho);
     let digitos = cnpj.substring(tamanho);
@@ -1163,463 +970,464 @@
     return resultado === parseInt(digitos.charAt(1));
   }
 
-  function aoMudarTipoPessoa(prefixo) {
-    const tipo = document.getElementById(prefixo + 'Tipo').value;
-    const campoDoc = document.getElementById(prefixo + 'Doc');
-    const campoRg = document.getElementById(prefixo + 'Rg');
-    const labelDoc = document.getElementById('labelDoc' + prefixo.toUpperCase());
-    const labelRg = document.getElementById('labelRg' + prefixo.toUpperCase());
+  async function validarDoc(prefixo) {
+    const suf = prefixo.toUpperCase();
+    const el = document.getElementById(prefixo + 'Doc');
+    const st = document.getElementById('status' + suf + 'Doc');
+    let d = el.value.replace(/\D/g, '').slice(0, 14);
 
-    campoDoc.value = '';
-    campoDoc.className = '';
-    document.getElementById('statusDoc' + prefixo.toUpperCase()).innerText = '';
-
-    if (tipo === 'PF') {
-      labelDoc.innerText = 'CPF ou CNPJ';
-      campoDoc.placeholder = '000.000.000-00';
-      labelRg.innerText = 'RG';
-      campoRg.placeholder = '00.000.000-0';
-    } else {
-      labelDoc.innerText = 'CNPJ (Preenche Empresa Auto)';
-      campoDoc.placeholder = '00.000.000/0001-00';
-      labelRg.innerText = 'Inscrição Estadual (IE)';
-      campoRg.placeholder = '000.000.000.000 ou Isento';
-    }
-    renderizarContrato();
-  }
-
-  function tratarDocumento(prefixo) {
-    const selectTipo = document.getElementById(prefixo + 'Tipo');
-    const campo = document.getElementById(prefixo + 'Doc');
-    const status = document.getElementById('statusDoc' + prefixo.toUpperCase());
-    let limpo = campo.value.replace(/\D/g, '').slice(0, 14);
-
-    if (limpo.length > 11 && selectTipo.value !== 'PJ') {
-      selectTipo.value = 'PJ';
-      document.getElementById('labelDoc' + prefixo.toUpperCase()).innerText = 'CNPJ (Preenche Empresa Auto)';
-      document.getElementById('labelRg' + prefixo.toUpperCase()).innerText = 'Inscrição Estadual (IE)';
-    }
-
-    if (limpo.length <= 11 && selectTipo.value === 'PF') {
-      let v = limpo.replace(/(\d{3})(\d)/, '$1.$2');
+    if (d.length <= 11) {
+      let v = d.replace(/(\d{3})(\d)/, '$1.$2');
       v = v.replace(/(\d{3})(\d)/, '$1.$2');
       v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
-      campo.value = v;
-
-      if (limpo.length === 0) {
-        campo.className = '';
-        status.innerText = '';
-      } else if (limpo.length < 11) {
-        campo.className = '';
-        status.className = 'doc-status';
-        status.innerText = `Digitando CPF (${limpo.length}/11)...`;
-      } else if (validarCPF(limpo)) {
-        campo.className = 'input-valido';
-        status.className = 'doc-status ok';
-        status.innerText = '✓ CPF válido';
-      } else {
-        campo.className = 'input-invalido';
-        status.className = 'doc-status erro';
-        status.innerText = '✕ CPF inválido (verifique os dígitos)';
-      }
+      el.value = v;
     } else {
-      let v = limpo.replace(/^(\d{2})(\d)/, '$1.$2');
+      let v = d.replace(/^(\d{2})(\d)/, '$1.$2');
       v = v.replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3');
       v = v.replace(/\.(\d{3})(\d)/, '.$1/$2');
       v = v.replace(/(\d{4})(\d)/, '$1-$2');
-      campo.value = v;
-
-      if (limpo.length === 0) {
-        campo.className = '';
-        status.innerText = '';
-      } else if (limpo.length < 14) {
-        campo.className = '';
-        status.className = 'doc-status';
-        status.innerText = `Digitando CNPJ (${limpo.length}/14)...`;
-      } else if (validarCNPJ(limpo)) {
-        campo.className = 'input-valido';
-        consultarCnpjReceita(prefixo, limpo);
-      } else {
-        campo.className = 'input-invalido';
-        status.className = 'doc-status erro';
-        status.innerText = '✕ CNPJ inválido (verifique os dígitos)';
-      }
+      el.value = v;
     }
-    renderizarContrato();
-  }
 
-  function tratarRgIe(prefixo) {
-    const tipo = document.getElementById(prefixo + 'Tipo').value;
-    const campo = document.getElementById(prefixo + 'Rg');
-    const status = document.getElementById('statusRg' + prefixo.toUpperCase());
-    let raw = campo.value.toUpperCase();
+    el.classList.remove('valid', 'invalid');
+    st.className = 'status-mini';
+    st.innerText = '';
 
-    if (tipo === 'PF') {
-      let limpo = raw.replace(/[^0-9X]/g, '').slice(0, 9);
-      if (limpo.length >= 8) {
-        campo.value = limpo.replace(/^(\d{2})(\d{3})(\d{3})([0-9X]{1})$/, '$1.$2.$3-$4');
-        campo.className = 'input-valido';
-        status.className = 'doc-status ok';
-        status.innerText = '✓ RG formatado';
-      } else if (limpo.length > 0) {
-        campo.value = limpo;
-        campo.className = '';
-        status.className = 'doc-status';
-        status.innerText = 'Informe o RG completo';
+    if (d.length === 11) {
+      if (checarCpf(d)) {
+        el.classList.add('valid');
+        st.classList.add('status-ok');
+        st.innerText = '✓ CPF válido';
       } else {
-        campo.className = '';
-        status.innerText = '';
+        el.classList.add('invalid');
+        st.classList.add('status-err');
+        st.innerText = '✕ CPF inválido';
       }
-    } else {
-      if (raw.includes('ISENT')) {
-        campo.value = 'ISENTO';
-        campo.className = 'input-valido';
-        status.className = 'doc-status ok';
-        status.innerText = '✓ Isento de IE';
-      } else {
-        let nums = raw.replace(/\D/g, '').slice(0, 12);
-        if (nums.length === 12) {
-          campo.value = nums.replace(/^(\d{3})(\d{3})(\d{3})(\d{3})$/, '$1.$2.$3.$4');
-          campo.className = 'input-valido';
-          status.className = 'doc-status ok';
-          status.innerText = '✓ IE formatada';
-        } else if (nums.length >= 8) {
-          campo.value = nums;
-          campo.className = 'input-valido';
-          status.className = 'doc-status ok';
-          status.innerText = '✓ IE preenchida';
-        } else if (nums.length > 0) {
-          campo.value = nums;
-          campo.className = '';
-          status.className = 'doc-status';
-          status.innerText = 'Digite a IE ou "Isento"';
-        } else {
-          campo.className = '';
-          status.innerText = '';
+      renderizar();
+      return;
+    }
+
+    if (d.length === 14) {
+      if (!checarCnpj(d)) {
+        el.classList.add('invalid');
+        st.classList.add('status-err');
+        st.innerText = '✕ CNPJ inválido';
+        renderizar();
+        return;
+      }
+
+      el.classList.add('valid');
+      st.classList.add('status-ok');
+      st.innerText = '✓ CNPJ válido • Buscando dados da empresa...';
+      renderizar();
+
+      try {
+        let dados = null;
+
+        try {
+          const respWs = await fetch(`https://publica.cnpj.ws/cnpj/${d}`);
+          if (respWs.ok) {
+            const j2 = await respWs.json();
+            const est = j2.estabelecimento || {};
+            const tipoLog = est.tipo_logradouro ? est.tipo_logradouro + ' ' : '';
+            dados = {
+              razao: j2.razao_social || est.nome_fantasia || '',
+              cep: (est.cep || '').replace(/\D/g, ''),
+              logradouro: `${tipoLog}${est.logradouro || ''}`.trim(),
+              numero: est.numero || '',
+              complemento: est.complemento || '',
+              bairro: est.bairro || '',
+              municipio: est.cidade?.nome || '',
+              uf: est.estado?.sigla || ''
+            };
+          }
+        } catch (e1) {}
+
+        if (!dados || !dados.razao) {
+          try {
+            const respBr = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`);
+            if (respBr.ok) {
+              const j = await respBr.json();
+              const tipoLog = j.descricao_tipo_de_logradouro ? j.descricao_tipo_de_logradouro + ' ' : '';
+              dados = {
+                razao: j.razao_social || j.nome_fantasia || '',
+                cep: (j.cep || '').replace(/\D/g, ''),
+                logradouro: `${tipoLog}${j.logradouro || ''}`.trim(),
+                numero: j.numero || '',
+                complemento: j.complemento || '',
+                bairro: j.bairro || '',
+                municipio: j.municipio || '',
+                uf: j.uf || ''
+              };
+            }
+          } catch (e2) {}
         }
+
+        if (!dados || !dados.razao) {
+          try {
+            const respMr = await fetch(`https://minhareceita.org/${d}`);
+            if (respMr.ok) {
+              const m = await respMr.json();
+              const tipoLog = m.descricao_tipo_de_logradouro ? m.descricao_tipo_de_logradouro + ' ' : '';
+              dados = {
+                razao: m.razao_social || m.nome_fantasia || '',
+                cep: (m.cep || '').replace(/\D/g, ''),
+                logradouro: `${tipoLog}${m.logradouro || ''}`.trim(),
+                numero: m.numero || '',
+                complemento: m.complemento || '',
+                bairro: m.bairro || '',
+                municipio: m.municipio || '',
+                uf: m.uf || ''
+              };
+            }
+          } catch (e3) {}
+        }
+
+        if (!dados || !dados.razao) {
+          st.innerText = '✓ CNPJ válido (preencha os dados abaixo)';
+          return;
+        }
+
+        const cepFormatado = dados.cep.length === 8
+          ? dados.cep.slice(0, 5) + '-' + dados.cep.slice(5)
+          : dados.cep;
+        const numComp = [dados.numero, dados.complemento].filter(Boolean).join(', ');
+
+        document.getElementById(prefixo + 'Nome').value = dados.razao;
+        document.getElementById(prefixo + 'Cep').value = cepFormatado;
+        document.getElementById(prefixo + 'Num').value = numComp;
+
+        dadosCepCache[prefixo] = {
+          logradouro: dados.logradouro,
+          bairro: dados.bairro,
+          localidade: dados.municipio,
+          uf: dados.uf,
+          cep: cepFormatado
+        };
+
+        montarEndereco(prefixo);
+
+        const campoCidade = document.getElementById('cidadeAss');
+        if (campoCidade && !campoCidade.value.trim() && dados.municipio && dados.uf) {
+          campoCidade.value = `${dados.municipio} - ${dados.uf}`;
+        }
+
+        st.innerText = '✓ Empresa e endereço preenchidos!';
+        renderizar();
+      } catch (e) {
+        st.innerText = '✓ CNPJ válido (consulta indisponível no momento)';
+      }
+      return;
+    }
+
+    renderizar();
+  }
+
+  async function buscarCep(prefixo) {
+    const suf = prefixo.toUpperCase();
+    const campoCep = document.getElementById(prefixo + 'Cep');
+    const status = document.getElementById('statusCep' + suf);
+    if (!campoCep) return;
+
+    let d = campoCep.value.replace(/\D/g, '').slice(0, 8);
+    campoCep.value = d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d;
+
+    if (d.length < 8) {
+      campoCep.classList.remove('valid', 'invalid');
+      if (status) {
+        status.className = 'status-mini';
+        status.innerText = d.length > 0 ? `Digitando CEP (${d.length}/8)...` : '';
+      }
+      return;
+    }
+
+    if (status) {
+      status.className = 'status-mini';
+      status.innerText = 'Buscando endereço...';
+    }
+
+    try {
+      const resp = await fetch(`https://viacep.com.br/ws/${d}/json/`);
+      const data = await resp.json();
+
+      if (data.erro) {
+        campoCep.classList.remove('valid');
+        campoCep.classList.add('invalid');
+        if (status) {
+          status.className = 'status-mini status-err';
+          status.innerText = '✕ CEP não encontrado';
+        }
+        dadosCepCache[prefixo] = null;
+        return;
+      }
+
+      campoCep.classList.remove('invalid');
+      campoCep.classList.add('valid');
+      if (status) {
+        status.className = 'status-mini status-ok';
+        status.innerText = '✓ Endereço localizado';
+      }
+
+      dadosCepCache[prefixo] = {
+        logradouro: data.logradouro || '',
+        bairro: data.bairro || '',
+        localidade: data.localidade || '',
+        uf: data.uf || '',
+        cep: campoCep.value
+      };
+
+      const campoCidade = document.getElementById('cidadeAss');
+      if (campoCidade && !campoCidade.value.trim() && data.localidade && data.uf) {
+        campoCidade.value = `${data.localidade} - ${data.uf}`;
+      }
+
+      montarEndereco(prefixo);
+
+      const campoNum = document.getElementById(prefixo + 'Num');
+      if (campoNum) campoNum.focus();
+    } catch (e) {
+      if (status) {
+        status.className = 'status-mini status-err';
+        status.innerText = 'Erro ao consultar CEP';
       }
     }
-    renderizarContrato();
   }
 
-  const camposPorTipo = {
-    servicos: `
-      <label>Descrição Detalhada dos Serviços Contratados</label>
-      <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="3" placeholder="Ex: Desenvolvimento de website institucional, configuração de hospedagem e suporte técnico..." oninput="renderizarContrato()"></textarea>
-    `,
-    locacao: `
-      <div class="row-cep">
-        <div>
-          <label>CEP do Imóvel</label>
-          <input type="text" id="imovelCep" placeholder="00000-000" maxlength="9" oninput="buscarCep('imovel')" />
-          <small id="statusCepImovel" class="doc-status"></small>
-        </div>
-        <div>
-          <label>Número / Apto</label>
-          <input type="text" id="imovelNum" lang="pt-BR" placeholder="Ex: 100, Bloco B" oninput="montarEndereco('imovel')" />
-        </div>
-      </div>
-      <label>Endereço Completo e Descrição do Imóvel Locado</label>
-      <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="2" placeholder="Digite o CEP do imóvel acima ou descreva: Imóvel residencial contendo 2 dormitórios..." oninput="renderizarContrato()"></textarea>
-      <div class="row">
-        <div>
-          <label>Modalidade de Garantia</label>
-          <select id="extra1" onchange="renderizarContrato()">
-            <option value="Caução de 3 meses de aluguel">Caução (3 meses)</option>
-            <option value="Fiador solidário">Fiador Solidário</option>
-            <option value="Seguro Fiança Locatícia">Seguro Fiança</option>
-            <option value="Sem garantia locatícia">Sem Garantia</option>
-          </select>
-        </div>
-        <div>
-          <label>Índice de Reajuste Anual</label>
-          <select id="extra2" onchange="renderizarContrato()">
-            <option value="IPCA (IBGE)">IPCA (IBGE)</option>
-            <option value="IGP-M (FGV)">IGP-M (FGV)</option>
-          </select>
-        </div>
-      </div>
-    `,
-    veiculo: `
-      <label>Dados Completos do Veículo (Marca, Modelo, Ano, Cor, Placa, RENAVAM e Chassi)</label>
-      <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="3" placeholder="Ex: Veículo Marca/Modelo..., Ano/Modelo 2022/2023, Cor Prata, Placa ABC-1D23, RENAVAM 00000000000, Chassi 9BW..." oninput="renderizarContrato()"></textarea>
-    `,
-    imovel: `
-      <div class="row-cep">
-        <div>
-          <label>CEP do Imóvel</label>
-          <input type="text" id="imovelCep" placeholder="00000-000" maxlength="9" oninput="buscarCep('imovel')" />
-          <small id="statusCepImovel" class="doc-status"></small>
-        </div>
-        <div>
-          <label>Número / Lote</label>
-          <input type="text" id="imovelNum" lang="pt-BR" placeholder="Ex: 250, Lote 12" oninput="montarEndereco('imovel')" />
-        </div>
-      </div>
-      <label>Descrição Registral do Imóvel (Endereço, Área, Matrícula e Cartório)</label>
-      <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="3" placeholder="Digite o CEP acima ou informe endereço, área e Matrícula nº 00.000 do Cartório..." oninput="renderizarContrato()"></textarea>
-    `,
-    divida: `
-      <label>Origem da Dívida e Condições de Parcelamento</label>
-      <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="3" placeholder="Ex: Débito oriundo de fornecimento de mercadorias/serviços, a ser quitado em 06 parcelas mensais..." oninput="renderizarContrato()"></textarea>
-    `
-  };
+  function montarEndereco(prefixo) {
+    const info = dadosCepCache[prefixo];
+    const num = (document.getElementById(prefixo + 'Num')?.value || '').trim();
+    if (!info) {
+      renderizar();
+      return;
+    }
 
-  function atualizarCamposEspecificos() {
-    const tipo = document.getElementById('tipoContrato').value;
-    document.getElementById('camposEspecificos').innerHTML = camposPorTipo[tipo];
+    const numTexto = num ? `, nº ${num}` : ', nº S/N';
+    const ruaParte = info.logradouro ? `${info.logradouro}${numTexto}` : `Nº ${num || 'S/N'}`;
+    const bairroParte = info.bairro ? `, ${info.bairro}` : '';
+    const enderecoCompleto = `${ruaParte}${bairroParte}, ${info.localidade} - ${info.uf}, CEP ${info.cep}`;
 
-    const rotulosPartes = {
-      servicos: ['2. Contratante (Cliente)', 'Nome Completo do(a) Contratante', '3. Contratado(a) (Prestador)', 'Nome Completo do(a) Contratado(a)', 'Contratante', 'Contratado(a)'],
-      locacao: ['2. Locador(a) (Proprietário)', 'Nome Completo do(a) Locador(a)', '3. Locatário(a) (Inquilino)', 'Nome Completo do(a) Locatário(a)', 'Locador(a)', 'Locatário(a)'],
-      veiculo: ['2. Vendedor(a) (Proprietário)', 'Nome Completo do(a) Vendedor(a)', '3. Comprador(a)', 'Nome Completo do(a) Comprador(a)', 'Vendedor(a)', 'Comprador(a)'],
-      imovel: ['2. Promitente Vendedor(a)', 'Nome Completo do(a) Vendedor(a)', '3. Promitente Comprador(a)', 'Nome Completo do(a) Comprador(a)', 'Vendedor(a)', 'Comprador(a)'],
-      divida: ['2. Credor(a)', 'Nome Completo do(a) Credor(a)', '3. Devedor(a)', 'Nome Completo do(a) Devedor(a)', 'Credor(a)', 'Devedor(a)']
+    const campoEnd = document.getElementById(prefixo + 'End');
+    if (campoEnd) campoEnd.value = enderecoCompleto;
+    renderizar();
+  }
+
+  function montarQualificacao(prefixo, padraoNome) {
+    const nome = document.getElementById(prefixo + 'Nome').value.trim() || padraoNome;
+    const nac = document.getElementById(prefixo + 'Nac').value.trim() || 'brasileiro(a)';
+    const civil = document.getElementById(prefixo + 'Civil').value.trim() || 'estado civil não informado';
+    const prof = document.getElementById(prefixo + 'Prof').value.trim() || 'profissão não informada';
+    const rg = document.getElementById(prefixo + 'Rg').value.trim();
+    const doc = document.getElementById(prefixo + 'Doc').value.trim();
+    const end = document.getElementById(prefixo + 'End').value.trim() || '[Endereço completo]';
+
+    const digits = doc.replace(/\D/g, '');
+    if (digits.length === 14) {
+      return `<strong>${nome}</strong>, pessoa jurídica de direito privado, inscrita no CNPJ sob o nº <strong>${doc}</strong>, com sede em ${end}`;
+    }
+    return `<strong>${nome}</strong>, ${nac}, ${civil}, ${prof}${rg ? `, portador(a) do RG nº <strong>${rg}</strong>` : ''}${doc ? `, inscrito(a) no CPF sob o nº <strong>${doc}</strong>` : ''}, residente e domiciliado(a) em ${end}`;
+  }
+
+  function renderizar() {
+    const tipo = document.getElementById('tipoDoc').value;
+    const p1Nome = document.getElementById('p1Nome').value.trim() || '[Nome do Declarante / Outorgante]';
+    const p1Doc = document.getElementById('p1Doc').value.trim();
+    const p1End = document.getElementById('p1End').value.trim() || '[Endereço Completo]';
+    const qualP1 = montarQualificacao('p1', '[Nome do Outorgante / Declarante]');
+    const qualP2 = montarQualificacao('p2', '[Nome do Outorgado / Procurador]');
+    const ex1 = document.getElementById('campoExtra1').value.trim();
+    const ex2 = document.getElementById('campoExtra2').value.trim();
+    const detalhes = document.getElementById('textoDetalhes').value.trim();
+    const validade = document.getElementById('validadeDoc').value.trim();
+    const cidadeAss = document.getElementById('cidadeAss').value.trim() || 'Local';
+    const testemunhas = document.getElementById('incluirTestemunhas').value === 'sim';
+
+    const t1Nome = document.getElementById('t1Nome')?.value.trim() || '_________________________________';
+    const t1Cpf = document.getElementById('t1Cpf')?.value.trim() || '__________________________________';
+    const t2Nome = document.getElementById('t2Nome')?.value.trim() || '_________________________________';
+    const t2Cpf = document.getElementById('t2Cpf')?.value.trim() || '__________________________________';
+
+    const hoje = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+    let titulo = '';
+    let subtitulo = '';
+    let corpoHtml = '';
+
+    if (tipo === 'procuracao_geral') {
+      titulo = 'PROCURAÇÃO PARTICULAR';
+      subtitulo = 'Instrumento Particular de Mandato com Amplos Poderes';
+      corpoHtml = `
+        <div class="box-qualificacao">
+          <strong>OUTORGANTE:</strong> ${qualP1}.<br/><br/>
+          <strong>OUTORGADO(A):</strong> ${qualP2}.
+        </div>
+        <p>Pelo presente instrumento particular de mandato, o(a) <strong>OUTORGANTE</strong> acima qualificado(a) nomeia e constitui seu(sua) bastante procurador(a) o(a) <strong>OUTORGADO(A)</strong>, conferindo-lhe amplos, gerais e ilimitados poderes para representá-lo(a) perante quaisquer repartições públicas federais, estaduais e municipais, autarquias, instituições financeiras, bancos, cartórios, empresas privadas e pessoas físicas.</p>
+        <p>Poderá o(a) Outorgado(a) requerer, assinar contratos, recibos, requerimentos, termos e declarações, prestar esclarecimentos, juntar e retirar documentos, receber e dar quitação, concordar ou discordar de cláusulas, praticando, enfim, todos os atos necessários ao fiel cumprimento deste mandato${detalhes ? `, especialmente: <strong>${detalhes}</strong>` : ''}.</p>
+        ${validade ? `<p><strong>Prazo de Validade:</strong> O presente instrumento vigorará pelo prazo de ${validade}.</p>` : ''}
+      `;
+    } else if (tipo === 'procuracao_especifica') {
+      titulo = 'PROCURAÇÃO PARTICULAR ESPECÍFICA';
+      subtitulo = 'Instrumento Particular de Mandato para Fins Específicos';
+      corpoHtml = `
+        <div class="box-qualificacao">
+          <strong>OUTORGANTE:</strong> ${qualP1}.<br/><br/>
+          <strong>OUTORGADO(A):</strong> ${qualP2}.
+        </div>
+        <p>Pelo presente instrumento particular de mandato, o(a) <strong>OUTORGANTE</strong> nomeia e constitui seu(sua) bastante procurador(a) o(a) <strong>OUTORGADO(A)</strong>, com poderes específicos e exclusivos para o fim de: <strong>${detalhes || '[Descrever a finalidade específica, ex: representar junto ao DETRAN/SP, banco ou órgão público]'}</strong>.</p>
+        <p>Para o fiel cumprimento do objeto específico acima descrito, poderá o(a) Outorgado(a) assinar formulários, requerimentos e termos de responsabilidade, apresentar e retirar documentos, pagar taxas e praticar todos os atos indispensáveis à conclusão da finalidade ora outorgada.</p>
+        ${validade ? `<p><strong>Prazo de Validade:</strong> ${validade}.</p>` : ''}
+      `;
+    } else if (tipo === 'declaracao_residencia') {
+      titulo = 'DECLARAÇÃO DE RESIDÊNCIA';
+      subtitulo = 'Nos termos da Lei Federal nº 7.115, de 29 de agosto de 1983';
+      corpoHtml = `
+        <p>Eu, ${qualP1}, <strong>DECLARO</strong>, para os devidos fins de comprovação de endereço e sob as penas da lei (art. 299 do Código Penal Brasileiro), que resido e mantenho domicílio no endereço situado à <strong>${p1End}</strong>.</p>
+        ${ex1 ? `<p>Declaro ainda que o imóvel acima referido encontra-se em nome de <strong>${ex1}</strong>, não possuindo o(a) declarante conta de consumo (água, energia ou telefone) emitida diretamente em seu próprio nome.</p>` : ''}
+        ${detalhes ? `<p><strong>Finalidade:</strong> ${detalhes}.</p>` : ''}
+        <p>Por ser a expressão da verdade, firmo a presente declaração para que produza seus efeitos legais, assumindo integral responsabilidade civil e criminal pelas informações prestadas.</p>
+      `;
+    } else if (tipo === 'declaracao_hipossuficiencia') {
+      titulo = 'DECLARAÇÃO DE HIPOSSUFICIÊNCIA ECONÔMICA';
+      subtitulo = 'Nos termos da Lei nº 1.060/50 e do Art. 98 do Código de Processo Civil';
+      corpoHtml = `
+        <p>Eu, ${qualP1}, <strong>DECLARO</strong>, para todos os fins de direito e sob as penas da lei, que não possuo condições financeiras de arcar com o pagamento de custas, taxas, emolumentos ou despesas processuais sem prejuízo do meu próprio sustento e de minha família.</p>
+        ${detalhes ? `<p><strong>Finalidade Específica:</strong> ${detalhes}.</p>` : ''}
+        <p>Estando plenamente ciente das sanções civis e penais previstas em lei no caso de falsidade ideológica (art. 299 do Código Penal), assino a presente declaração como expressão da verdade.</p>
+      `;
+    } else if (tipo === 'declaracao_autonomo') {
+      titulo = 'DECLARAÇÃO DE RENDIMENTOS E ATIVIDADE AUTÔNOMA';
+      subtitulo = 'Comprovação de Trabalho Informal / Profissional Liberal';
+      corpoHtml = `
+        <p>Eu, ${qualP1}, <strong>DECLARO</strong>, para os devidos fins de comprovação de renda e sob as penas da lei, que exerço atividade profissional como trabalhador(a) autônomo(a) na função de <strong>${ex1 || '[Informar atividade exercida]'}</strong>, auferindo rendimentos médios mensais aproximados de <strong>${ex2 || '[Informar valor mensal]'}</strong>.</p>
+        <p>Declaro ainda que não possuo vínculo empregatício formal (CLT) nem contracheque emitido por empregador, sendo os rendimentos acima decorrentes exclusivamente da minha atividade autônoma.</p>
+        ${detalhes ? `<p><strong>Finalidade:</strong> ${detalhes}.</p>` : ''}
+        <p>Por ser verdade, firmo a presente declaração sob responsabilidade civil e criminal.</p>
+      `;
+    } else if (tipo === 'autorizacao_menor') {
+      titulo = 'AUTORIZAÇÃO DE VIAGEM NACIONAL PARA MENOR';
+      subtitulo = 'Nos termos do Art. 83 da Lei nº 8.069/1990 (Estatuto da Criança e do Adolescente)';
+      corpoHtml = `
+        <p>Eu, ${qualP1}, na qualidade de responsável legal, <strong>AUTORIZO</strong> o(a) menor <strong>${ex1 || '[Nome Completo do Menor, Data de Nascimento e Documento]'}</strong> a viajar em território nacional com destino a <strong>${ex2 || '[Cidade / Estado de destino]'}</strong>, devidamente acompanhado(a) de ${qualP2}.</p>
+        ${detalhes ? `<p><strong>Observações Adicionais:</strong> ${detalhes}.</p>` : ''}
+        <p>A presente autorização é válida ${validade ? `pelo prazo de <strong>${validade}</strong>` : 'para a viagem acima especificada'}, devendo ser apresentada acompanhada dos documentos originais de identificação do menor e do(a) acompanhante.</p>
+      `;
+    } else if (tipo === 'declaracao_livre') {
+      titulo = ex1 || 'DECLARAÇÃO OFICIAL';
+      corpoHtml = `
+        <p>Eu, ${qualP1}, <strong>DECLARO</strong>, para os devidos fins e sob as penas da lei, que:</p>
+        <p>${detalhes || '[Digite o texto completo da sua declaração no campo ao lado...]'}</p>
+        <p>Por ser a expressão da verdade, firmo a presente declaração para que surta seus jurídicos e legais efeitos.</p>
+      `;
+    }
+
+    const htmlTestemunhas = testemunhas ? `
+      <div class="testemunhas-grid">
+        <div class="test-box">
+          <div class="test-img-box">
+            ${assinaturasData.t1 ? `<img src="${assinaturasData.t1}" alt="Assinatura Testemunha 1" />` : ''}
+          </div>
+          <div class="test-linha">
+            <strong>Testemunha 1</strong><br/>
+            Nome: ${t1Nome}<br/>
+            CPF: ${t1Cpf}
+          </div>
+        </div>
+        <div class="test-box">
+          <div class="test-img-box">
+            ${assinaturasData.t2 ? `<img src="${assinaturasData.t2}" alt="Assinatura Testemunha 2" />` : ''}
+          </div>
+          <div class="test-linha">
+            <strong>Testemunha 2</strong><br/>
+            Nome: ${t2Nome}<br/>
+            CPF: ${t2Cpf}
+          </div>
+        </div>
+      </div>
+    ` : '';
+
+    document.getElementById('conteudoDoc').innerHTML = `
+      <div>
+        <div class="doc-titulo">
+          ${titulo}
+          ${subtitulo ? `<div class="doc-subtitulo">${subtitulo}</div>` : ''}
+        </div>
+        <div class="doc-corpo">${corpoHtml}</div>
+      </div>
+
+      <div>
+        <p style="text-align:right; margin-top:20px;">${cidadeAss}, ${hoje}.</p>
+
+        <div class="assinatura-area">
+          <div class="ass-img-box">
+            ${assinaturasData.p1 ? `<img src="${assinaturasData.p1}" alt="Assinatura" />` : ''}
+          </div>
+          <div class="ass-linha">
+            <strong>${p1Nome}</strong><br/>
+            ${p1Doc ? `CPF/CNPJ: ${p1Doc}` : 'Assinatura do Declarante / Outorgante'}
+          </div>
+        </div>
+        ${htmlTestemunhas}
+      </div>
+    `;
+
+    document.getElementById('rodapeDoc').innerHTML = `
+      <span>Documento gerado via Jaraguá Hub • Código: <strong>${codigoHash}</strong></span>
+      <span>${new Date().toLocaleString('pt-BR')}</span>
+    `;
+  }
+
+  function inicializarCanvasAssinatura(parte, canvasId) {
+    const canvas = document.getElementById(canvasId);
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width || 440;
+    canvas.height = rect.height || 90;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+
+    const getPos = (e) => {
+      const r = canvas.getBoundingClientRect();
+      const t = e.touches ? e.touches[0] : e;
+      return { x: t.clientX - r.left, y: t.clientY - r.top };
     };
 
-    const [t1, l1, t2, l2, s1, s2] = rotulosPartes[tipo];
-    document.getElementById('tituloSecaoP1').innerText = t1;
-    document.getElementById('labelNomeP1').innerText = l1;
-    document.getElementById('tituloSecaoP2').innerText = t2;
-    document.getElementById('labelNomeP2').innerText = l2;
-    document.getElementById('sigTitleP1').innerText = s1;
-    document.getElementById('sigTitleP2').innerText = s2;
-  }
-
-  function adicionarAnexos(event) {
-    const files = Array.from(event.target.files);
-    files.forEach(file => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        anexos.push({
-          id: Date.now() + Math.random(),
-          nomeOriginal: file.name,
-          titulo: file.name.replace(/\.[^/.]+$/, ''),
-          tipo: file.type,
-          dataUrl: e.target.result
-        });
-        atualizarListaAnexos();
-        renderizarContrato();
-      };
-      reader.readAsDataURL(file);
-    });
-    event.target.value = '';
-  }
-
-  function atualizarListaAnexos() {
-    const container = document.getElementById('listaAnexos');
-    document.getElementById('badgeAnexos').innerText = `${anexos.length} anexo(s) incluído(s)`;
-    container.innerHTML = anexos.map((a, idx) => `
-      <div class="anexo-item">
-        <span style="font-size:0.8rem; font-weight:700; color:#1e40af;">Anexo ${idx + 1}:</span>
-        <input type="text" lang="pt-BR" spellcheck="true" value="${a.titulo}" onchange="anexos[${idx}].titulo = this.value; renderizarContrato();" />
-        <button class="btn-remove" onclick="removerAnexo(${idx})">✕</button>
-      </div>
-    `).join('');
-  }
-
-  function removerAnexo(idx) {
-    anexos.splice(idx, 1);
-    atualizarListaAnexos();
-    renderizarContrato();
-  }
-
-  function formatarParte(prefixo, papel) {
-    const tipo = document.getElementById(prefixo + 'Tipo').value;
-    const nome = document.getElementById(prefixo + 'Nome').value.trim() || `[NOME COMPLETO / RAZÃO SOCIAL DO ${papel}]`;
-    const doc = document.getElementById(prefixo + 'Doc').value.trim() || (tipo === 'PF' ? '000.000.000-00' : '00.000.000/0001-00');
-    const rg = document.getElementById(prefixo + 'Rg').value.trim() || '00.000.000-0';
-    const qual = document.getElementById(prefixo + 'Qual').value.trim() || 'brasileiro(a)';
-    const end = document.getElementById(prefixo + 'End').value.trim() || '[ENDEREÇO COMPLETO COM CEP]';
-
-    if (tipo === 'PJ') {
-      const ieTexto = rg !== '00.000.000-0' ? `, Inscrição Estadual ${rg}` : '';
-      return `<strong>${nome}</strong>, pessoa jurídica de direito privado, inscrita no CNPJ sob o nº <strong>${doc}</strong>${ieTexto}, com sede em ${end}, neste ato representada na forma de seu contrato social, doravante denominada simplesmente <strong>${papel}</strong>`;
-    }
-    return `<strong>${nome}</strong>, ${qual}, portador(a) da cédula de identidade RG nº ${rg} e inscrito(a) no CPF sob o nº <strong>${doc}</strong>, residente e domiciliado(a) em ${end}, doravante denominado(a) simplesmente <strong>${papel}</strong>`;
-  }
-
-  function renderizarContrato() {
-    const tipo = document.getElementById('tipoContrato').value;
-    const objeto = document.getElementById('detalheObjeto')?.value.trim() || '[DESCRIÇÃO DETALHADA DO OBJETO DO CONTRATO]';
-    const valor = document.getElementById('valorContrato').value.trim() || '0,00';
-    const pagamento = document.getElementById('formaPagamento').value.trim() || 'à vista mediante transferência Pix';
-    const prazo = document.getElementById('prazoContrato').value.trim() || '12 (doze) meses';
-    const cidade = document.getElementById('cidadeForo').value.trim() || 'São Paulo - SP';
-    const optMulta = document.getElementById('optMulta').checked;
-    const optSigilo = document.getElementById('optSigilo').checked;
-    const optTestemunhas = document.getElementById('optTestemunhas').checked;
-
-    const titulos = {
-      servicos: ['INSTRUMENTO PARTICULAR DE CONTRATO DE PRESTAÇÃO DE SERVIÇOS', 'CONTRATANTE', 'CONTRATADO(A)'],
-      locacao: ['CONTRATO PARTICULAR DE LOCAÇÃO DE IMÓVEL', 'LOCADOR(A)', 'LOCATÁRIO(A)'],
-      veiculo: ['CONTRATO PARTICULAR DE COMPRA E VENDA DE VEÍCULO USADO', 'VENDEDOR(A)', 'COMPRADOR(A)'],
-      imovel: ['INSTRUMENTO PARTICULAR DE COMPROMISSO DE COMPRA E VENDA DE IMÓVEL', 'PROMITENTE VENDEDOR(A)', 'PROMITENTE COMPRADOR(A)'],
-      divida: ['INSTRUMENTO PARTICULAR DE CONFISSÃO DE DÍVIDA E PARCELAMENTO', 'CREDOR(A)', 'DEVEDOR(A)']
+    const start = (e) => {
+      if (assinaturasTravadas[parte]) return;
+      e.preventDefault();
+      drawing = true;
+      const p = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+    };
+    const move = (e) => {
+      if (!drawing || assinaturasTravadas[parte]) return;
+      e.preventDefault();
+      const p = getPos(e);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    };
+    const end = () => {
+      if (!drawing) return;
+      drawing = false;
+      assinaturasData[parte] = canvas.toDataURL('image/png');
+      renderizar();
     };
 
-    const [tituloDoc, papel1, papel2] = titulos[tipo];
-    const qualP1 = formatarParte('p1', papel1);
-    const qualP2 = formatarParte('p2', papel2);
-
-    const nomeP1Ass = document.getElementById('p1Nome').value.trim();
-    const nomeP2Ass = document.getElementById('p2Nome').value.trim();
-    const docP1Ass = document.getElementById('p1Doc').value.trim() || '______________________';
-    const docP2Ass = document.getElementById('p2Doc').value.trim() || '______________________';
-
-    const t1Nome = document.getElementById('t1Nome')?.value.trim() || '______________________';
-    const t1Cpf = document.getElementById('t1Cpf')?.value.trim() || '_______________________';
-    const t2Nome = document.getElementById('t2Nome')?.value.trim() || '______________________';
-    const t2Cpf = document.getElementById('t2Cpf')?.value.trim() || '_______________________';
-
-    let clausulas = [];
-
-    clausulas.push({
-      titulo: 'CLÁUSULA PRIMEIRA — DO OBJETO',
-      texto: `O presente instrumento tem por objeto: ${objeto}.`
-    });
-
-    clausulas.push({
-      titulo: 'CLÁUSULA SEGUNDA — DO VALOR E DAS CONDIÇÕES DE PAGAMENTO',
-      texto: `Pelo objeto pactuado na cláusula anterior, o(a) <strong>${papel2}</strong> pagará ao(à) <strong>${papel1}</strong> a importância certa e ajustada de <strong>R$ ${valor}</strong>, a ser quitada da seguinte forma: ${pagamento}.`
-    });
-
-    if (tipo === 'locacao') {
-      const garantia = document.getElementById('extra1')?.value || 'Caução';
-      const indice = document.getElementById('extra2')?.value || 'IPCA';
-      clausulas.push({
-        titulo: 'CLÁUSULA TERCEIRA — DO PRAZO, REAJUSTE E GARANTIA LOCATÍCIA',
-        texto: `A presente locação vigorará pelo prazo de <strong>${prazo}</strong>, regendo-se pela Lei nº 8.245/1991. O valor do aluguel será reajustado anualmente pela variação acumulada do índice <strong>${indice}</strong>. Como garantia do fiel cumprimento das obrigações contratuais, ajusta-se a modalidade: <strong>${garantia}</strong>.`
-      });
-    } else if (tipo === 'veiculo') {
-      clausulas.push({
-        titulo: 'CLÁUSULA TERCEIRA — DA TRADIÇÃO, TRANSFERÊNCIA E RESPONSABILIDADES',
-        texto: `O(A) <strong>${papel1}</strong> declara que o veículo encontra-se livre e desembaraçado de quaisquer ônus, gravames ou débitos anteriores à data da entrega. O(A) <strong>${papel2}</strong> assume integral responsabilidade civil, administrativa e criminal pelo veículo a partir da assinatura deste instrumento, obrigando-se a efetuar a transferência de propriedade junto ao DETRAN no prazo legal de 30 (trinta) dias.`
-      });
-    } else if (tipo === 'servicos') {
-      clausulas.push({
-        titulo: 'CLÁUSULA TERCEIRA — DO PRAZO E DA AUTONOMIA TÉCNICA',
-        texto: `Os serviços ora contratados serão executados no prazo de <strong>${prazo}</strong>, com plena autonomia técnica e operacional pelo(a) <strong>${papel2}</strong>, inexistindo qualquer vínculo empregatício, subordinação hierárquica ou exclusividade entre as partes, nos termos do Código Civil Brasileiro.`
-      });
-    } else if (tipo === 'imovel') {
-      clausulas.push({
-        titulo: 'CLÁUSULA TERCEIRA — DA POSSE E DA ESCRITURA DEFINITIVA',
-        texto: `Quitado integralmente o preço ajustado, o(a) <strong>${papel1}</strong> obriga-se a outorgar a escritura pública definitiva de compra e venda livre de quaisquer ônus reais ou fiscais anteriores, correndo por conta do(a) <strong>${papel2}</strong> os emolumentos cartorários, ITBI e registro imobiliário.`
-      });
-    } else {
-      clausulas.push({
-        titulo: 'CLÁUSULA TERCEIRA — DO RECONHECIMENTO E VENCIMENTO ANTECIPADO',
-        texto: `O(A) <strong>${papel2}</strong> reconhece a liquidez, certeza e exigibilidade da dívida ora confessada. O inadimplemento de qualquer parcela implicará no vencimento antecipado da totalidade do saldo devedor, constituindo o presente instrumento título executivo extrajudicial nos termos do art. 784, inciso III, do Código de Processo Civil.`
-      });
-    }
-
-    clausulas.push({
-      titulo: 'CLÁUSULA QUARTA — DAS OBRIGAÇÕES DAS PARTES',
-      texto: `As partes comprometem-se a cumprir fielmente todas as disposições deste contrato sob os princípios da boa-fé objetiva e probidade, comunicando formalmente qualquer alteração cadastral ou evento relevante que possa afetar a execução do ajustado.`
-    });
-
-    if (optMulta) {
-      clausulas.push({
-        titulo: `CLÁUSULA ${numeroExtenso(clausulas.length + 1)} — DO INADIMPLEMENTO E DA MULTA RESCISÓRIA`,
-        texto: `O atraso no pagamento de qualquer obrigação pecuniária sujeitará a parte inadimplente à multa moratória de 2% (dois por cento), juros de mora de 1% (um por cento) ao mês pro rata die e correção monetária. A rescisão imotivada deste instrumento acarretará multa compensatória equivalente a 10% (dez por cento) sobre o valor total do contrato.`
-      });
-    }
-
-    if (optSigilo) {
-      clausulas.push({
-        titulo: `CLÁUSULA ${numeroExtenso(clausulas.length + 1)} — DA CONFIDENCIALIDADE E PROTEÇÃO DE DADOS (LGPD)`,
-        texto: `As partes obrigam-se a manter absoluto sigilo sobre dados pessoais, documentos e informações comerciais a que tiverem acesso em razão deste contrato, tratando-os exclusivamente para o cumprimento deste instrumento em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).`
-      });
-    }
-
-    if (anexos.length > 0) {
-      const listaTitulos = anexos.map((a, i) => `Anexo ${i + 1} (${a.titulo})`).join('; ');
-      clausulas.push({
-        titulo: `CLÁUSULA ${numeroExtenso(clausulas.length + 1)} — DOS DOCUMENTOS ANEXOS`,
-        texto: `Integram o presente instrumento, para todos os fins de direito, os seguintes documentos anexados ao final deste caderno contratual: <strong>${listaTitulos}</strong>.`
-      });
-    }
-
-    clausulas.push({
-      titulo: `CLÁUSULA ${numeroExtenso(clausulas.length + 1)} — DO FORO`,
-      texto: `Para dirimir quaisquer controvérsias oriundas deste contrato, as partes elegem o foro da comarca de <strong>${cidade}</strong>, com renúncia expressa a qualquer outro, por mais privilegiado que seja.`
-    });
-
-    const agora = new Date();
-    const dataHoje = agora.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
-    const dataHoraCurta = agora.toLocaleString('pt-BR');
-
-    let html = `
-      <h1>${tituloDoc}</h1>
-      <p>Pelo presente instrumento particular, de um lado ${qualP1}; e, de outro lado, ${qualP2}; têm entre si justo e contratado o que segue:</p>
-    `;
-
-    clausulas.forEach(c => {
-      html += `<div class="clausula-titulo">${c.titulo}</div><p>${c.texto}</p>`;
-    });
-
-    html += `
-      <p style="margin-top:18px;">E, por estarem assim justas e contratadas, as partes assinam o presente instrumento em 02 (duas) vias de igual teor e forma.</p>
-      <p style="text-align:right; margin-top:14px;">${cidade}, ${dataHoje}.</p>
-      <div class="assinaturas">
-        <div class="bloco-ass">
-          <div class="espaco-rubrica">
-            ${assinaturasData.p1 ? `<img src="${assinaturasData.p1}" alt="Assinatura Parte 1" />` : ''}
-          </div>
-          <div class="linha-ass">
-            ${nomeP1Ass ? `<strong>${nomeP1Ass.toUpperCase()}</strong><br/>` : ''}
-            <strong>${papel1}</strong><br/>
-            CPF/CNPJ: ${docP1Ass}
-          </div>
-        </div>
-        <div class="bloco-ass">
-          <div class="espaco-rubrica">
-            ${assinaturasData.p2 ? `<img src="${assinaturasData.p2}" alt="Assinatura Parte 2" />` : ''}
-          </div>
-          <div class="linha-ass">
-            ${nomeP2Ass ? `<strong>${nomeP2Ass.toUpperCase()}</strong><br/>` : ''}
-            <strong>${papel2}</strong><br/>
-            CPF/CNPJ: ${docP2Ass}
-          </div>
-        </div>
-        ${optTestemunhas ? `
-          <div class="bloco-ass">
-            <div class="espaco-rubrica">
-              ${assinaturasData.t1 ? `<img src="${assinaturasData.t1}" alt="Assinatura Testemunha 1" />` : ''}
-            </div>
-            <div class="linha-ass">
-              <strong>Testemunha 1</strong><br/>
-              Nome: ${t1Nome}<br/>
-              CPF: ${t1Cpf}
-            </div>
-          </div>
-          <div class="bloco-ass">
-            <div class="espaco-rubrica">
-              ${assinaturasData.t2 ? `<img src="${assinaturasData.t2}" alt="Assinatura Testemunha 2" />` : ''}
-            </div>
-            <div class="linha-ass">
-              <strong>Testemunha 2</strong><br/>
-              Nome: ${t2Nome}<br/>
-              CPF: ${t2Cpf}
-            </div>
-          </div>
-        ` : ''}
-      </div>
-    `;
-
-    document.getElementById('conteudoContrato').innerHTML = html;
-
-    const temAssinatura = assinaturasData.p1 || assinaturasData.p2 || assinaturasData.t1 || assinaturasData.t2;
-    const tipoAss = temAssinatura ? 'Assinatura Eletrônica Integrada' : 'Documento Estruturado A4';
-    document.getElementById('rodapeAutenticidade').innerHTML = `
-      <span>Código de Autenticidade: <strong>${codigoDocumento}</strong> • ${tipoAss}</span>
-      <span>Emitido em ${dataHoraCurta}</span>
-    `;
+    canvas.addEventListener('mousedown', start);
+    canvas.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', end);
+    canvas.addEventListener('touchstart', start, { passive: false });
+    canvas.addEventListener('touchmove', move, { passive: false });
+    canvas.addEventListener('touchend', end);
   }
 
-  function numeroExtenso(n) {
-    const mapa = ['', 'PRIMEIRA', 'SEGUNDA', 'TERCEIRA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÉTIMA', 'OITAVA', 'NONA', 'DÉCIMA'];
-    return mapa[n] || `${n}ª`;
+  function limparAssinatura(parte) {
+    if (assinaturasTravadas[parte]) return;
+    const mapa = { p1: 'canvasAss', t1: 'canvasSigT1', t2: 'canvasSigT2' };
+    const canvas = document.getElementById(mapa[parte]);
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    assinaturasData[parte] = '';
+    renderizar();
   }
 
   async function carregarConfig() {
@@ -1632,37 +1440,18 @@
       const btn = document.getElementById('btnGerarPrincipal');
       if (btn) {
         btn.innerText = modoGratuitoAtivo
-          ? 'Gerar PDF Oficial Limpo + Anexos (Grátis • Período de Teste)'
-          : 'Gerar PDF Oficial Limpo + Anexos (R$ 7,90)';
+          ? 'Gerar PDF Oficial Limpo (Grátis • Período de Teste)'
+          : 'Gerar PDF Oficial Limpo (R$ 2,90)';
       }
-    } catch (e) { console.error(e); }
+    } catch (e) {}
   }
 
   async function abrirCheckout() {
-    revisarOrtografiaTexto(true);
-    if (!modoSomenteAssinatura) {
-      for (const p of ['p1', 'p2']) {
-        const tipo = document.getElementById(p + 'Tipo').value;
-        const docLimpo = document.getElementById(p + 'Doc').value.replace(/\D/g, '');
-        if (docLimpo.length > 0) {
-          if (tipo === 'PF' && !validarCPF(docLimpo)) {
-            alert(`O CPF informado na Parte ${p === 'p1' ? '1' : '2'} é inválido. Corrija antes de gerar o documento oficial.`);
-            document.getElementById(p + 'Doc').focus();
-            return;
-          }
-          if (tipo === 'PJ' && !validarCNPJ(docLimpo)) {
-            alert(`O CNPJ informado na Parte ${p === 'p1' ? '1' : '2'} é inválido. Corrija antes de gerar o documento oficial.`);
-            document.getElementById(p + 'Doc').focus();
-            return;
-          }
-        }
-      }
-    }
-
+    higienizarCamposDeclaraPro();
     await carregarConfig();
 
     if (modoGratuitoAtivo) {
-      await gerarPdfCompletoComAnexos();
+      await gerarPdfLimpo();
       return;
     }
 
@@ -1676,10 +1465,8 @@
     document.getElementById('paymentBrick_container').innerHTML = '';
 
     await bricksBuilder.create('payment', 'paymentBrick_container', {
-      initialization: { amount: 7.90 },
-      customization: {
-        paymentMethods: { bankTransfer: 'all', creditCard: 'all' }
-      },
+      initialization: { amount: 2.90 },
+      customization: { paymentMethods: { bankTransfer: 'all', creditCard: 'all' } },
       callbacks: {
         onReady: () => {},
         onSubmit: async ({ formData }) => {
@@ -1692,7 +1479,7 @@
           const data = await res.json();
           if (data.status === 'approved') {
             fecharCheckout();
-            await gerarPdfCompletoComAnexos();
+            gerarPdfLimpo();
           } else if (data.qr_code_base64) {
             document.getElementById('paymentBrick_container').style.display = 'none';
             document.getElementById('pixResultado').style.display = 'block';
@@ -1701,7 +1488,7 @@
             iniciarMonitoramentoPix(data.id);
           }
         },
-        onError: (err) => console.error(err)
+        onError: (e) => console.error(e)
       }
     });
   }
@@ -1714,7 +1501,7 @@
       if (data.status === 'approved') {
         clearInterval(intervalStatus);
         fecharCheckout();
-        await gerarPdfCompletoComAnexos();
+        gerarPdfLimpo();
       }
     }, 3500);
   }
@@ -1731,24 +1518,7 @@
     if (intervalStatus) clearInterval(intervalStatus);
   }
 
-  function converterImagemParaPngBytes(dataUrl) {
-    return new Promise((resolve, reject) => {
-      const imgEl = new Image();
-      imgEl.onload = () => {
-        const c = document.createElement('canvas');
-        c.width = imgEl.width;
-        c.height = imgEl.height;
-        c.getContext('2d').drawImage(imgEl, 0, 0);
-        c.toBlob(async (blob) => {
-          resolve(await blob.arrayBuffer());
-        }, 'image/png');
-      };
-      imgEl.onerror = reject;
-      imgEl.src = dataUrl;
-    });
-  }
-
-  async function gerarPdfCompletoComAnexos() {
+  async function gerarPdfLimpo() {
     const btn = document.getElementById('btnGerarPrincipal');
     const textoOriginalBtn = btn ? btn.innerText : '';
     if (btn) {
@@ -1757,22 +1527,22 @@
     }
 
     const marca = document.getElementById('marcaDagua');
-    const elemento = document.getElementById('documento-a4');
+    const el = document.getElementById('documento-a4');
     const scrollAnterior = window.scrollY;
-
-    const sombraOriginal = elemento.style.boxShadow;
-    const minHeightOriginal = elemento.style.minHeight;
+    const sombraOriginal = el.style.boxShadow;
+    const minHeightOriginal = el.style.minHeight;
 
     try {
       marca.style.display = 'none';
-      elemento.style.boxShadow = 'none';
-      elemento.style.minHeight = 'auto';
+      el.style.boxShadow = 'none';
+      el.style.minHeight = 'auto';
 
       window.scrollTo(0, 0);
       await new Promise(r => setTimeout(r, 120));
 
-      const contratoPdfBytes = await html2pdf().set({
-        margin: [10, 0, 12, 0],
+      await html2pdf().set({
+        margin: [8, 0, 10, 0],
+        filename: `Documento_Oficial_${codigoHash}_JaraguaHub.pdf`,
         image: { type: 'jpeg', quality: 0.96 },
         html2canvas: {
           scale: 1.5,
@@ -1783,71 +1553,11 @@
         },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
         pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
-      }).from(elemento).outputPdf('arraybuffer');
-
-      const { PDFDocument, StandardFonts, rgb } = PDFLib;
-      const pdfFinal = await PDFDocument.load(contratoPdfBytes);
-      const fonteBold = await pdfFinal.embedFont(StandardFonts.HelveticaBold);
-
-      for (let i = 0; i < anexos.length; i++) {
-        const anexo = anexos[i];
-        const tituloPagina = `ANEXO ${i + 1} — ${anexo.titulo.toUpperCase()}`;
-
-        if (anexo.tipo === 'application/pdf') {
-          const pdfAnexoBytes = await fetch(anexo.dataUrl).then(r => r.arrayBuffer());
-          const pdfAnexo = await PDFDocument.load(pdfAnexoBytes);
-          const paginasCopiadas = await pdfFinal.copyPages(pdfAnexo, pdfAnexo.getPageIndices());
-          paginasCopiadas.forEach((p, pIdx) => {
-            if (pIdx === 0) {
-              p.drawText(tituloPagina, { x: 40, y: p.getHeight() - 28, size: 10, font: fonteBold, color: rgb(0.06, 0.16, 0.26) });
-            }
-            pdfFinal.addPage(p);
-          });
-        } else {
-          const page = pdfFinal.addPage([595.28, 841.89]);
-          page.drawText(tituloPagina, { x: 45, y: 795, size: 12, font: fonteBold, color: rgb(0.06, 0.16, 0.26) });
-
-          let img;
-          if (anexo.tipo === 'image/jpeg' || anexo.tipo === 'image/jpg') {
-            const imgBytes = await fetch(anexo.dataUrl).then(r => r.arrayBuffer());
-            img = await pdfFinal.embedJpg(imgBytes);
-          } else {
-            const pngBytes = await converterImagemParaPngBytes(anexo.dataUrl);
-            img = await pdfFinal.embedPng(pngBytes);
-          }
-
-          const maxW = 505;
-          const maxH = 710;
-          const scale = Math.min(maxW / img.width, maxH / img.height, 1);
-          const drawW = img.width * scale;
-          const drawH = img.height * scale;
-
-          page.drawImage(img, {
-            x: (595.28 - drawW) / 2,
-            y: 775 - drawH,
-            width: drawW,
-            height: drawH
-          });
-        }
-      }
-
-      const pdfFinalBytes = await pdfFinal.save();
-      const blob = new Blob([pdfFinalBytes], { type: 'application/pdf' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `Contrato_${codigoDocumento}_JaraguaHub.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-    } catch (erro) {
-      console.error('Erro ao gerar PDF:', erro);
-      alert('Ocorreu um erro ao montar o PDF. Verifique se os arquivos anexados não estão corrompidos e tente novamente.');
+      }).from(el).save();
     } finally {
       marca.style.display = 'block';
-      elemento.style.boxShadow = sombraOriginal;
-      elemento.style.minHeight = minHeightOriginal;
+      el.style.boxShadow = sombraOriginal;
+      el.style.minHeight = minHeightOriginal;
       window.scrollTo(0, scrollAnterior);
       if (btn) {
         btn.disabled = false;
@@ -1856,14 +1566,13 @@
     }
   }
 
-  atualizarCamposEspecificos();
+  alternarCampos();
   alternarQuadrosTestemunhas();
-  inicializarCanvasAssinatura('p1', 'canvasSigP1');
-  inicializarCanvasAssinatura('p2', 'canvasSigP2');
+  inicializarCanvasAssinatura('p1', 'canvasAss');
   inicializarCanvasAssinatura('t1', 'canvasSigT1');
   inicializarCanvasAssinatura('t2', 'canvasSigT2');
   carregarDadosDoLinkRemoto();
-  renderizarContrato();
+  renderizar();
   carregarConfig();
 </script>
 </body>
