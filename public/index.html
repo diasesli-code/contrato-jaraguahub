@@ -216,7 +216,7 @@
         </select>
       </div>
       <div>
-        <label id="labelDocP1">CPF</label>
+        <label id="labelDocP1">CPF ou CNPJ</label>
         <input type="text" id="p1Doc" placeholder="000.000.000-00" maxlength="18" oninput="tratarDocumento('p1')" />
         <small id="statusDocP1" class="doc-status"></small>
       </div>
@@ -260,7 +260,7 @@
         </select>
       </div>
       <div>
-        <label id="labelDocP2">CPF</label>
+        <label id="labelDocP2">CPF ou CNPJ</label>
         <input type="text" id="p2Doc" placeholder="000.000.000-00" maxlength="18" oninput="tratarDocumento('p2')" />
         <small id="statusDocP2" class="doc-status"></small>
       </div>
@@ -445,6 +445,7 @@
 
   // --- LINK CURTO DE ASSINATURA REMOTA (EXPIRA EM 24H NA MEMÓRIA DO SERVIDOR) ---
   async function copiarLinkAssinaturaRemota() {
+    revisarOrtografiaTexto(true);
     const statusEl = document.getElementById('statusLinkRemoto');
     statusEl.style.color = '#1d4ed8';
     statusEl.innerText = 'Gerando link curto para WhatsApp...';
@@ -581,7 +582,7 @@
     img.src = dataUrl;
   }
 
-  // --- BUSCA AUTOMÁTICA DE DADOS DA EMPRESA + INSCRIÇÃO ESTADUAL POR CNPJ ---
+  // --- BUSCA AUTOMÁTICA DE DADOS DA EMPRESA + IE POR CNPJ (COM 3 FONTES DE BACKUP) ---
   async function consultarCnpjReceita(prefixo, cnpjLimpo) {
     const status = document.getElementById('statusDoc' + prefixo.toUpperCase());
     status.className = 'doc-status';
@@ -590,52 +591,83 @@
     try {
       let dados = null;
 
-      const respWs = await fetch(`https://publica.cnpj.ws/cnpj/${cnpjLimpo}`);
-      if (respWs.ok) {
-        const j2 = await respWs.json();
-        const est = j2.estabelecimento || {};
-        const tipoLog = est.tipo_logradouro ? est.tipo_logradouro + ' ' : '';
-        const ufEmpresa = est.estado?.sigla || '';
+      // 1ª tentativa: publica.cnpj.ws (traz também a Inscrição Estadual)
+      try {
+        const respWs = await fetch(`https://publica.cnpj.ws/cnpj/${cnpjLimpo}`);
+        if (respWs.ok) {
+          const j2 = await respWs.json();
+          const est = j2.estabelecimento || {};
+          const tipoLog = est.tipo_logradouro ? est.tipo_logradouro + ' ' : '';
+          const ufEmpresa = est.estado?.sigla || '';
 
-        let ieEncontrada = '';
-        if (Array.isArray(est.inscricoes_estaduais) && est.inscricoes_estaduais.length > 0) {
-          const ativas = est.inscricoes_estaduais.filter(i => i.ativo);
-          const daUf = ativas.find(i => i.estado?.sigla === ufEmpresa) || ativas[0] || est.inscricoes_estaduais[0];
-          if (daUf && daUf.inscricao_estadual) {
-            ieEncontrada = daUf.inscricao_estadual;
+          let ieEncontrada = '';
+          if (Array.isArray(est.inscricoes_estaduais) && est.inscricoes_estaduais.length > 0) {
+            const ativas = est.inscricoes_estaduais.filter(i => i.ativo);
+            const daUf = ativas.find(i => i.estado?.sigla === ufEmpresa) || ativas[0] || est.inscricoes_estaduais[0];
+            if (daUf && daUf.inscricao_estadual) {
+              ieEncontrada = daUf.inscricao_estadual;
+            }
           }
-        }
 
-        dados = {
-          razao: j2.razao_social || est.nome_fantasia || '',
-          cep: (est.cep || '').replace(/\D/g, ''),
-          logradouro: `${tipoLog}${est.logradouro || ''}`.trim(),
-          numero: est.numero || '',
-          complemento: est.complemento || '',
-          bairro: est.bairro || '',
-          municipio: est.cidade?.nome || '',
-          uf: ufEmpresa,
-          situacao: est.situacao_cadastral || 'Ativa',
-          ie: ieEncontrada
-        };
-      } else {
-        const respBr = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpjLimpo}`);
-        if (respBr.ok) {
-          const j = await respBr.json();
-          const tipoLog = j.descricao_tipo_de_logradouro ? j.descricao_tipo_de_logradouro + ' ' : '';
           dados = {
-            razao: j.razao_social || j.nome_fantasia || '',
-            cep: (j.cep || '').replace(/\D/g, ''),
-            logradouro: `${tipoLog}${j.logradouro || ''}`.trim(),
-            numero: j.numero || '',
-            complemento: j.complemento || '',
-            bairro: j.bairro || '',
-            municipio: j.municipio || '',
-            uf: j.uf || '',
-            situacao: j.descricao_situacao_cadastral || 'ATIVA',
-            ie: ''
+            razao: j2.razao_social || est.nome_fantasia || '',
+            cep: (est.cep || '').replace(/\D/g, ''),
+            logradouro: `${tipoLog}${est.logradouro || ''}`.trim(),
+            numero: est.numero || '',
+            complemento: est.complemento || '',
+            bairro: est.bairro || '',
+            municipio: est.cidade?.nome || '',
+            uf: ufEmpresa,
+            situacao: est.situacao_cadastral || 'Ativa',
+            ie: ieEncontrada
           };
         }
+      } catch (e1) {}
+
+      // 2ª tentativa (fallback): BrasilAPI
+      if (!dados || !dados.razao) {
+        try {
+          const respBr = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpjLimpo}`);
+          if (respBr.ok) {
+            const j = await respBr.json();
+            const tipoLog = j.descricao_tipo_de_logradouro ? j.descricao_tipo_de_logradouro + ' ' : '';
+            dados = {
+              razao: j.razao_social || j.nome_fantasia || '',
+              cep: (j.cep || '').replace(/\D/g, ''),
+              logradouro: `${tipoLog}${j.logradouro || ''}`.trim(),
+              numero: j.numero || '',
+              complemento: j.complemento || '',
+              bairro: j.bairro || '',
+              municipio: j.municipio || '',
+              uf: j.uf || '',
+              situacao: j.descricao_situacao_cadastral || 'ATIVA',
+              ie: ''
+            };
+          }
+        } catch (e2) {}
+      }
+
+      // 3ª tentativa (fallback): MinhaReceita
+      if (!dados || !dados.razao) {
+        try {
+          const respMr = await fetch(`https://minhareceita.org/${cnpjLimpo}`);
+          if (respMr.ok) {
+            const m = await respMr.json();
+            const tipoLog = m.descricao_tipo_de_logradouro ? m.descricao_tipo_de_logradouro + ' ' : '';
+            dados = {
+              razao: m.razao_social || m.nome_fantasia || '',
+              cep: (m.cep || '').replace(/\D/g, ''),
+              logradouro: `${tipoLog}${m.logradouro || ''}`.trim(),
+              numero: m.numero || '',
+              complemento: m.complemento || '',
+              bairro: m.bairro || '',
+              municipio: m.municipio || '',
+              uf: m.uf || '',
+              situacao: m.descricao_situacao_cadastral || 'ATIVA',
+              ie: ''
+            };
+          }
+        } catch (e3) {}
       }
 
       if (!dados || !dados.razao) {
@@ -682,7 +714,7 @@
       status.className = 'doc-status ok';
       status.innerText = dados.ie
         ? `✓ CNPJ ${dados.situacao} • Dados e IE preenchidos!`
-        : `✓ CNPJ ${dados.situacao} • Dados preenchidos (sem IE ativa)`;
+        : `✓ CNPJ ${dados.situacao} • Dados preenchidos!`;
       renderizarContrato();
     } catch (err) {
       status.className = 'doc-status ok';
@@ -853,7 +885,7 @@
     renderizarContrato();
   }
 
-// --- FORMATAÇÃO DE NOMES PRÓPRIOS E CORRETOR ORTOGRÁFICO AUTOMÁTICO ---
+  // --- FORMATAÇÃO DE NOMES PRÓPRIOS E CORRETOR ORTOGRÁFICO AUTOMÁTICO ---
   function formatarNomeProprioBr(texto) {
     if (!texto) return texto;
     const preposicoes = new Set(['da', 'de', 'do', 'das', 'dos', 'e', 'em', 'na', 'no', 'nas', 'nos', 'a', 'o', 'as', 'os']);
@@ -921,7 +953,6 @@
   function revisarOrtografiaTexto(silencioso = false) {
     let alteracoes = 0;
 
-    // 1. Nomes próprios e cidades (iniciais em maiúscula + acentos comuns)
     ['p1Nome', 'p2Nome', 'cidadeForo'].forEach(id => {
       const el = document.getElementById(id);
       if (el && el.value.trim()) {
@@ -935,7 +966,6 @@
       }
     });
 
-    // 2. Campos descritivos e cláusulas
     ['p1Qual', 'p1End', 'p2Qual', 'p2End', 'detalheObjeto', 'formaPagamento', 'prazoContrato'].forEach(id => {
       const el = document.getElementById(id);
       if (el && el.value.trim()) {
@@ -957,18 +987,11 @@
     }
   }
 
-  // Higieniza automaticamente sempre que o usuário terminar de digitar em um campo
   document.addEventListener('focusout', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') && e.target.type !== 'email') {
       revisarOrtografiaTexto(true);
     }
   });
-    renderizarContrato();
-    const aviso = document.getElementById('statusRevisao');
-    aviso.innerText = alteracoes > 0
-      ? `✓ Revisão concluída: ${alteracoes} campo(s) ajustado(s) e acentuado(s)!`
-      : '✓ Nenhum erro ortográfico ou de pontuação encontrado nos campos.';
-  }
 
   // --- VALIDADORES MATEMÁTICOS DE CPF E CNPJ ---
   function validarCPF(cpf) {
@@ -1024,7 +1047,7 @@
     document.getElementById('statusDoc' + prefixo.toUpperCase()).innerText = '';
 
     if (tipo === 'PF') {
-      labelDoc.innerText = 'CPF';
+      labelDoc.innerText = 'CPF ou CNPJ';
       campoDoc.placeholder = '000.000.000-00';
       labelRg.innerText = 'RG';
       campoRg.placeholder = '00.000.000-0';
@@ -1038,19 +1061,24 @@
   }
 
   function tratarDocumento(prefixo) {
-    const tipo = document.getElementById(prefixo + 'Tipo').value;
+    const selectTipo = document.getElementById(prefixo + 'Tipo');
     const campo = document.getElementById(prefixo + 'Doc');
     const status = document.getElementById('statusDoc' + prefixo.toUpperCase());
-    let v = campo.value.replace(/\D/g, '');
+    let limpo = campo.value.replace(/\D/g, '').slice(0, 14);
 
-    if (tipo === 'PF') {
-      v = v.slice(0, 11);
-      v = v.replace(/(\d{3})(\d)/, '$1.$2');
+    // Se digitar mais de 11 números, alterna automaticamente para PJ (CNPJ)
+    if (limpo.length > 11 && selectTipo.value !== 'PJ') {
+      selectTipo.value = 'PJ';
+      document.getElementById('labelDoc' + prefixo.toUpperCase()).innerText = 'CNPJ (Preenche Empresa Auto)';
+      document.getElementById('labelRg' + prefixo.toUpperCase()).innerText = 'Inscrição Estadual (IE)';
+    }
+
+    if (limpo.length <= 11 && selectTipo.value === 'PF') {
+      let v = limpo.replace(/(\d{3})(\d)/, '$1.$2');
       v = v.replace(/(\d{3})(\d)/, '$1.$2');
       v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
       campo.value = v;
 
-      const limpo = v.replace(/\D/g, '');
       if (limpo.length === 0) {
         campo.className = '';
         status.innerText = '';
@@ -1068,14 +1096,12 @@
         status.innerText = '✕ CPF inválido (verifique os dígitos)';
       }
     } else {
-      v = v.slice(0, 14);
-      v = v.replace(/^(\d{2})(\d)/, '$1.$2');
+      let v = limpo.replace(/^(\d{2})(\d)/, '$1.$2');
       v = v.replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3');
       v = v.replace(/\.(\d{3})(\d)/, '.$1/$2');
       v = v.replace(/(\d{4})(\d)/, '$1-$2');
       campo.value = v;
 
-      const limpo = v.replace(/\D/g, '');
       if (limpo.length === 0) {
         campo.className = '';
         status.innerText = '';
@@ -1462,6 +1488,7 @@
   }
 
   async function abrirCheckout() {
+    revisarOrtografiaTexto(true);
     for (const p of ['p1', 'p2']) {
       const tipo = document.getElementById(p + 'Tipo').value;
       const docLimpo = document.getElementById(p + 'Doc').value.replace(/\D/g, '');
