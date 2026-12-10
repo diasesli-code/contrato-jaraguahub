@@ -853,7 +853,25 @@
     renderizarContrato();
   }
 
-  // --- CORRETOR ORTOGRÁFICO E HIGIENIZAÇÃO DE TEXTO ---
+// --- FORMATAÇÃO DE NOMES PRÓPRIOS E CORRETOR ORTOGRÁFICO AUTOMÁTICO ---
+  function formatarNomeProprioBr(texto) {
+    if (!texto) return texto;
+    const preposicoes = new Set(['da', 'de', 'do', 'das', 'dos', 'e', 'em', 'na', 'no', 'nas', 'nos', 'a', 'o', 'as', 'os']);
+    const siglas = new Set(['ltda', 'me', 'epp', 'eireli', 's/a', 'sa', 's.a.', 'cnpj', 'cpf', 'rg', 'ie', 'sp', 'rj', 'mg', 'rs', 'pr', 'sc', 'ba', 'pe', 'ce', 'df', 'go', 'es', 'mt', 'ms', 'pa', 'am', 'ma', 'pb', 'rn', 'al', 'se', 'pi', 'ro', 'to', 'ac', 'ap', 'rr']);
+
+    return texto
+      .replace(/\s{2,}/g, ' ')
+      .trim()
+      .split(' ')
+      .map((palavra, idx) => {
+        const limpa = palavra.toLowerCase();
+        if (siglas.has(limpa)) return palavra.toUpperCase();
+        if (idx > 0 && preposicoes.has(limpa)) return limpa;
+        return limpa.charAt(0).toUpperCase() + limpa.slice(1);
+      })
+      .join(' ');
+  }
+
   const dicionarioCorrecoes = [
     [/\bnao\b/gi, 'não'], [/\bsao\b/gi, 'são'], [/\bestao\b/gi, 'estão'],
     [/\bsera\b/gi, 'será'], [/\bserao\b/gi, 'serão'], [/\bja\b/gi, 'já'],
@@ -872,7 +890,12 @@
     [/\btecnico\b/gi, 'técnico'], [/\btecnica\b/gi, 'técnica'],
     [/\beletrica\b/gi, 'elétrica'], [/\bhidraulica\b/gi, 'hidráulica'],
     [/\barea\b/gi, 'área'], [/\bmatricula\b/gi, 'matrícula'], [/\bcartorio\b/gi, 'cartório'],
-    [/\ba vista\b/gi, 'à vista'], [/\bpublico\b/gi, 'público']
+    [/\ba vista\b/gi, 'à vista'], [/\bpublico\b/gi, 'público'],
+    [/\bjoao\b/gi, 'João'], [/\bjose\b/gi, 'José'], [/\bantonio\b/gi, 'Antônio'],
+    [/\bmarcio\b/gi, 'Márcio'], [/\bfabio\b/gi, 'Fábio'], [/\bsergio\b/gi, 'Sérgio'],
+    [/\bandre\b/gi, 'André'], [/\bvinicius\b/gi, 'Vinícius'], [/\bpatricia\b/gi, 'Patrícia'],
+    [/\bleticia\b/gi, 'Letícia'], [/\bmonica\b/gi, 'Mônica'], [/\bveronica\b/gi, 'Verônica'],
+    [/\bclaudia\b/gi, 'Cláudia'], [/\bflavia\b/gi, 'Flávia'], [/\bsonia\b/gi, 'Sônia']
   ];
 
   function aplicarCorretorEmTexto(texto) {
@@ -895,11 +918,25 @@
     return limpo;
   }
 
-  function revisarOrtografiaTexto() {
-    const idsTexto = ['p1Nome', 'p1Qual', 'p1End', 'p2Nome', 'p2Qual', 'p2End', 'detalheObjeto', 'formaPagamento', 'prazoContrato', 'cidadeForo'];
+  function revisarOrtografiaTexto(silencioso = false) {
     let alteracoes = 0;
 
-    idsTexto.forEach(id => {
+    // 1. Nomes próprios e cidades (iniciais em maiúscula + acentos comuns)
+    ['p1Nome', 'p2Nome', 'cidadeForo'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.value.trim()) {
+        const antes = el.value;
+        const corrigidoAcentos = aplicarCorretorEmTexto(antes);
+        const depois = formatarNomeProprioBr(corrigidoAcentos);
+        if (antes !== depois) {
+          el.value = depois;
+          alteracoes++;
+        }
+      }
+    });
+
+    // 2. Campos descritivos e cláusulas
+    ['p1Qual', 'p1End', 'p2Qual', 'p2End', 'detalheObjeto', 'formaPagamento', 'prazoContrato'].forEach(id => {
       const el = document.getElementById(id);
       if (el && el.value.trim()) {
         const antes = el.value;
@@ -911,6 +948,21 @@
       }
     });
 
+    renderizarContrato();
+    const aviso = document.getElementById('statusRevisao');
+    if (aviso && !silencioso) {
+      aviso.innerText = alteracoes > 0
+        ? `✓ Revisão concluída: ${alteracoes} campo(s) corrigido(s) e capitalizado(s)!`
+        : '✓ Nenhum erro ortográfico ou de capitalização encontrado.';
+    }
+  }
+
+  // Higieniza automaticamente sempre que o usuário terminar de digitar em um campo
+  document.addEventListener('focusout', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') && e.target.type !== 'email') {
+      revisarOrtografiaTexto(true);
+    }
+  });
     renderizarContrato();
     const aviso = document.getElementById('statusRevisao');
     aviso.innerText = alteracoes > 0
