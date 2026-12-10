@@ -10,7 +10,8 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const MP_ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN || '';
 const MP_PUBLIC_KEY = process.env.MP_PUBLIC_KEY || '';
-const VALOR_CONTRATO = 7.90;
+const MODO_GRATUITO = process.env.MODO_GRATUITO === 'true';
+const VALOR_CONTRATO = MODO_GRATUITO ? 0 : 7.90;
 
 const client = MP_ACCESS_TOKEN ? new MercadoPagoConfig({ accessToken: MP_ACCESS_TOKEN }) : null;
 
@@ -22,12 +23,24 @@ app.get('/ads.txt', (req, res) => {
 app.get('/api/config', (req, res) => {
   res.json({
     publicKey: MP_PUBLIC_KEY,
-    valor: VALOR_CONTRATO
+    valor: VALOR_CONTRATO,
+    modoGratuito: MODO_GRATUITO
   });
 });
 
 app.post('/api/criar-pagamento', async (req, res) => {
   try {
+    // Máscara de gratuidade controlada pelo EasyPanel
+    if (MODO_GRATUITO) {
+      return res.json({
+        id: 'teste-gratuito-' + Date.now(),
+        status: 'approved',
+        status_detail: 'accredited',
+        qr_code: null,
+        qr_code_base64: null
+      });
+    }
+
     if (!client) {
       return res.status(500).json({ error: 'Chaves do Mercado Pago não configuradas no Easypanel.' });
     }
@@ -68,6 +81,10 @@ app.post('/api/criar-pagamento', async (req, res) => {
 
 app.get('/api/status-pagamento/:id', async (req, res) => {
   try {
+    if (MODO_GRATUITO || String(req.params.id).startsWith('teste-gratuito')) {
+      return res.json({ id: req.params.id, status: 'approved' });
+    }
+
     if (!client) return res.status(500).json({ error: 'Servidor não configurado.' });
     const payment = new Payment(client);
     const result = await payment.get({ id: req.params.id });
@@ -83,5 +100,5 @@ app.get('*', (req, res) => {
 
 const PORT = process.env.PORT || 80;
 app.listen(PORT, () => {
-  console.log(`ContratoPro Jaragua Hub rodando na porta ${PORT}`);
+  console.log(`ContratoPro Jaragua Hub rodando na porta ${PORT} | Modo Gratuito: ${MODO_GRATUITO}`);
 });
