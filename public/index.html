@@ -9,6 +9,7 @@
   <script src="https://sdk.mercadopago.com/js/v2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
   <style>
     :root {
       --primary: #0f2942;
@@ -37,6 +38,10 @@
     .panel {
       background: #fff; border-radius: 10px; padding: 20px;
       box-shadow: 0 2px 10px rgba(0,0,0,0.06); border: 1px solid #e2e8f0;
+    }
+    .banner-remoto {
+      display: none; background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a;
+      padding: 12px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.84rem; line-height: 1.45;
     }
     .section-title {
       font-size: 0.95rem; font-weight: 700; color: var(--primary);
@@ -96,6 +101,12 @@
       width: 100%; height: 95px; background: #ffffff; border: 1px dashed #94a3b8;
       border-radius: 5px; cursor: crosshair; touch-action: none; display: block;
     }
+    .btn-link-remoto {
+      width: 100%; background: #0f2942; color: #fff; border: none;
+      padding: 11px; font-size: 0.88rem; font-weight: 700; border-radius: 8px;
+      cursor: pointer; margin-bottom: 8px; transition: 0.2s;
+    }
+    .btn-link-remoto:hover { background: #1e3a8a; }
     .btn-revisar {
       width: 100%; background: #eff6ff; color: var(--accent); border: 1px solid #93c5fd;
       padding: 10px; font-size: 0.9rem; font-weight: 700; border-radius: 8px;
@@ -108,6 +119,16 @@
       margin-top: 10px; transition: 0.2s;
     }
     .btn-primary:hover { background: #047857; }
+    .info-juridica-box {
+      margin-top: 10px; padding: 11px 14px; background: #f0fdf4; border: 1px solid #bbf7d0;
+      border-radius: 8px; font-size: 0.78rem; color: #166534; line-height: 1.5;
+    }
+    .info-juridica-box summary {
+      font-weight: 700; cursor: pointer; color: #14532d; list-style: none;
+    }
+    .info-juridica-box summary::-webkit-details-marker { display: none; }
+    .info-juridica-box ul { margin: 8px 0 0 16px; }
+    .info-juridica-box li { margin-bottom: 4px; }
     .preview-wrapper {
       background: #475569; padding: 24px; border-radius: 10px;
       display: flex; flex-direction: column; align-items: center; overflow-x: auto;
@@ -171,6 +192,10 @@
 
 <div class="container">
   <div class="panel">
+    <div id="bannerAssinaturaRemota" class="banner-remoto">
+      ✍️ <strong>Modo Assinatura Remota:</strong> Este contrato já foi preenchido pela outra parte. Confira o documento ao lado, desenhe sua assinatura na <strong>Seção 7</strong> e clique no botão verde para baixar o PDF oficial assinado!
+    </div>
+
     <div class="section-title">1. Tipo de Contrato Jurídico</div>
     <label>Selecione o Modelo Profissional</label>
     <select id="tipoContrato" onchange="atualizarCamposEspecificos(); renderizarContrato();">
@@ -320,9 +345,9 @@
       <div id="listaAnexos" class="anexo-list"></div>
     </div>
 
-    <div class="section-title">7. Assinatura Digital na Tela (Opcional)</div>
+    <div class="section-title">7. Assinatura Digital e Envio Remoto</div>
     <p style="font-size:0.8rem; color:#475569; margin-bottom:8px;">
-      Assine abaixo com o dedo ou mouse para sair direto no PDF (ou deixe em branco para assinar à caneta após imprimir):
+      Assine abaixo na tela (ou deixe em branco para assinar com <strong>GOV.BR</strong>, <strong>Certificado Digital e-CPF/e-CNPJ</strong> ou à caneta):
     </p>
     <div class="row">
       <div class="sig-pad-card">
@@ -341,6 +366,11 @@
       </div>
     </div>
 
+    <button type="button" class="btn-link-remoto" onclick="copiarLinkAssinaturaRemota()">
+      📲 Copiar Link para a Outra Parte Assinar (WhatsApp)
+    </button>
+    <small id="statusLinkRemoto" style="display:block; text-align:center; font-size:0.76rem; color:#059669; margin-bottom:6px;"></small>
+
     <button type="button" class="btn-revisar" onclick="revisarOrtografiaTexto()">
       ✨ Revisar Ortografia e Formatar Textos Automaticamente
     </button>
@@ -349,7 +379,17 @@
     <button id="btnGerarPrincipal" class="btn-primary" onclick="abrirCheckout()">
       Gerar PDF Oficial Limpo + Anexos (R$ 7,90)
     </button>
-    <div style="margin-top: 12px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; display: flex; align-items: center; gap: 10px; font-size: 0.78rem; color: #475569; line-height: 1.45;">
+
+    <details class="info-juridica-box">
+      <summary>⚖️ Validade Jurídica & Como Assinar à Distância (Clique para ver)</summary>
+      <ul>
+        <li><strong>Dispensa Cartório:</strong> Contratos particulares têm plena validade jurídica pelo Código Civil (art. 107) e força de título executivo com 2 testemunhas (art. 784, III do CPC), exceto escritura pública de imóvel ou transferência no DETRAN.</li>
+        <li><strong>Outra parte à distância (sem GOV.BR):</strong> Assine no seu quadro acima, clique em <em>"Copiar Link para a Outra Parte Assinar"</em> e envie no WhatsApp. Ao abrir o link, ela assina o quadro dela e baixa o PDF completo.</li>
+        <li><strong>Com GOV.BR ou Certificado Digital (e-CPF / e-CNPJ A1/A3):</strong> Deixe o quadro na tela em branco, baixe o PDF limpo e assine gratuitamente em <strong>assinador.iti.br</strong> ou no <strong>Adobe Acrobat Reader</strong> (validade equivalente à firma reconhecida).</li>
+      </ul>
+    </details>
+
+    <div style="margin-top: 10px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; display: flex; align-items: center; gap: 10px; font-size: 0.78rem; color: #475569; line-height: 1.45;">
       <span style="font-size: 1.1rem;">🔒</span>
       <span>
         <strong>Privacidade LGPD:</strong> Seus documentos anexados e assinaturas são processados localmente no navegador e <strong>nunca ficam salvos</strong> em servidores.
@@ -402,7 +442,142 @@
   let assinaturasData = { p1: '', p2: '' };
   let dadosCepCache = { p1: null, p2: null, imovel: null };
 
-  const codigoDocumento = 'JH-' + Math.floor(1000 + Math.random() * 9000) + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+  let codigoDocumento = 'JH-' + Math.floor(1000 + Math.random() * 9000) + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+
+  // --- LINK DE ASSINATURA REMOTA (SEM GRAVAR DADOS NO SERVIDOR) ---
+  function reduzirAssinaturaParaUrl(dataUrl) {
+    return new Promise((resolve) => {
+      if (!dataUrl) return resolve('');
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = 220;
+        c.height = 95;
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/png'));
+      };
+      img.onerror = () => resolve('');
+      img.src = dataUrl;
+    });
+  }
+
+  async function copiarLinkAssinaturaRemota() {
+    const assP1Compacta = await reduzirAssinaturaParaUrl(assinaturasData.p1);
+    const assP2Compacta = await reduzirAssinaturaParaUrl(assinaturasData.p2);
+
+    const pacote = {
+      cod: codigoDocumento,
+      tipo: document.getElementById('tipoContrato').value,
+      p1Tipo: document.getElementById('p1Tipo').value,
+      p1Doc: document.getElementById('p1Doc').value,
+      p1Nome: document.getElementById('p1Nome').value,
+      p1Rg: document.getElementById('p1Rg').value,
+      p1Qual: document.getElementById('p1Qual').value,
+      p1Cep: document.getElementById('p1Cep').value,
+      p1Num: document.getElementById('p1Num').value,
+      p1End: document.getElementById('p1End').value,
+      p2Tipo: document.getElementById('p2Tipo').value,
+      p2Doc: document.getElementById('p2Doc').value,
+      p2Nome: document.getElementById('p2Nome').value,
+      p2Rg: document.getElementById('p2Rg').value,
+      p2Qual: document.getElementById('p2Qual').value,
+      p2Cep: document.getElementById('p2Cep').value,
+      p2Num: document.getElementById('p2Num').value,
+      p2End: document.getElementById('p2End').value,
+      obj: document.getElementById('detalheObjeto')?.value || '',
+      ex1: document.getElementById('extra1')?.value || '',
+      ex2: document.getElementById('extra2')?.value || '',
+      val: document.getElementById('valorContrato').value,
+      pag: document.getElementById('formaPagamento').value,
+      prz: document.getElementById('prazoContrato').value,
+      cid: document.getElementById('cidadeForo').value,
+      m: document.getElementById('optMulta').checked ? 1 : 0,
+      s: document.getElementById('optSigilo').checked ? 1 : 0,
+      t: document.getElementById('optTestemunhas').checked ? 1 : 0,
+      a1: assP1Compacta,
+      a2: assP2Compacta
+    };
+
+    const comprimido = LZString.compressToEncodedURIComponent(JSON.stringify(pacote));
+    const urlFinal = `${window.location.origin}${window.location.pathname}#remoto=${comprimido}`;
+
+    try {
+      await navigator.clipboard.writeText(urlFinal);
+      document.getElementById('statusLinkRemoto').innerText = '✓ Link copiado! Cole no WhatsApp para a outra parte assinar (anexos devem ser incluídos no download final).';
+    } catch (e) {
+      prompt('Copie o link abaixo e envie pelo WhatsApp para a outra parte assinar:', urlFinal);
+    }
+  }
+
+  function carregarDadosDoLinkRemoto() {
+    const hash = window.location.hash;
+    if (!hash || !hash.startsWith('#remoto=')) return;
+    try {
+      const raw = hash.replace('#remoto=', '');
+      const jsonStr = LZString.decompressFromEncodedURIComponent(raw);
+      if (!jsonStr) return;
+      const d = JSON.parse(jsonStr);
+
+      if (d.cod) codigoDocumento = d.cod;
+      if (d.tipo) document.getElementById('tipoContrato').value = d.tipo;
+      atualizarCamposEspecificos();
+
+      if (d.p1Tipo) { document.getElementById('p1Tipo').value = d.p1Tipo; aoMudarTipoPessoa('p1'); }
+      if (d.p1Doc) document.getElementById('p1Doc').value = d.p1Doc;
+      if (d.p1Nome) document.getElementById('p1Nome').value = d.p1Nome;
+      if (d.p1Rg) document.getElementById('p1Rg').value = d.p1Rg;
+      if (d.p1Qual) document.getElementById('p1Qual').value = d.p1Qual;
+      if (d.p1Cep) document.getElementById('p1Cep').value = d.p1Cep;
+      if (d.p1Num) document.getElementById('p1Num').value = d.p1Num;
+      if (d.p1End) document.getElementById('p1End').value = d.p1End;
+
+      if (d.p2Tipo) { document.getElementById('p2Tipo').value = d.p2Tipo; aoMudarTipoPessoa('p2'); }
+      if (d.p2Doc) document.getElementById('p2Doc').value = d.p2Doc;
+      if (d.p2Nome) document.getElementById('p2Nome').value = d.p2Nome;
+      if (d.p2Rg) document.getElementById('p2Rg').value = d.p2Rg;
+      if (d.p2Qual) document.getElementById('p2Qual').value = d.p2Qual;
+      if (d.p2Cep) document.getElementById('p2Cep').value = d.p2Cep;
+      if (d.p2Num) document.getElementById('p2Num').value = d.p2Num;
+      if (d.p2End) document.getElementById('p2End').value = d.p2End;
+
+      if (d.obj && document.getElementById('detalheObjeto')) document.getElementById('detalheObjeto').value = d.obj;
+      if (d.ex1 && document.getElementById('extra1')) document.getElementById('extra1').value = d.ex1;
+      if (d.ex2 && document.getElementById('extra2')) document.getElementById('extra2').value = d.ex2;
+      if (d.val) document.getElementById('valorContrato').value = d.val;
+      if (d.pag) document.getElementById('formaPagamento').value = d.pag;
+      if (d.prz) document.getElementById('prazoContrato').value = d.prz;
+      if (d.cid) document.getElementById('cidadeForo').value = d.cid;
+
+      document.getElementById('optMulta').checked = Boolean(d.m);
+      document.getElementById('optSigilo').checked = Boolean(d.s);
+      document.getElementById('optTestemunhas').checked = Boolean(d.t);
+
+      if (d.a1) {
+        assinaturasData.p1 = d.a1;
+        desenharImagemNoCanvas('canvasSigP1', d.a1);
+      }
+      if (d.a2) {
+        assinaturasData.p2 = d.a2;
+        desenharImagemNoCanvas('canvasSigP2', d.a2);
+      }
+
+      document.getElementById('bannerAssinaturaRemota').style.display = 'block';
+    } catch (e) {
+      console.error('Erro ao ler link remoto:', e);
+    }
+  }
+
+  function desenharImagemNoCanvas(canvasId, dataUrl) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas || !dataUrl) return;
+    const ctx = canvas.getContext('2d');
+    const img = new Image();
+    img.onload = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    };
+    img.src = dataUrl;
+  }
 
   // --- BUSCA AUTOMÁTICA DE DADOS DA EMPRESA + INSCRIÇÃO ESTADUAL POR CNPJ ---
   async function consultarCnpjReceita(prefixo, cnpjLimpo) {
@@ -1322,7 +1497,6 @@
     if (intervalStatus) clearInterval(intervalStatus);
   }
 
-  // Converte qualquer imagem (incluindo WEBP) para PNG compatível com pdf-lib
   function converterImagemParaPngBytes(dataUrl) {
     return new Promise((resolve, reject) => {
       const imgEl = new Image();
@@ -1352,7 +1526,6 @@
     const elemento = document.getElementById('documento-a4');
     const scrollAnterior = window.scrollY;
 
-    // Salva estilos originais para não cortar nem deixar o PDF em branco
     const sombraOriginal = elemento.style.boxShadow;
     const minHeightOriginal = elemento.style.minHeight;
 
@@ -1361,7 +1534,6 @@
       elemento.style.boxShadow = 'none';
       elemento.style.minHeight = 'auto';
 
-      // Rola para o topo para o html2canvas capturar a partir do Y = 0
       window.scrollTo(0, 0);
       await new Promise(r => setTimeout(r, 120));
 
@@ -1453,6 +1625,7 @@
   atualizarCamposEspecificos();
   inicializarCanvasAssinatura('p1', 'canvasSigP1');
   inicializarCanvasAssinatura('p2', 'canvasSigP2');
+  carregarDadosDoLinkRemoto();
   renderizarContrato();
   carregarConfig();
 </script>
