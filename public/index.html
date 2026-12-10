@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ContratoPro — Gerador de Contratos Profissionais com Anexos | Jaraguá Hub</title>
-  <meta name="description" content="Crie contratos jurídicos completos em PDF A4 (Locação, Serviços, Veículos, Imóveis e Confissão de Dívida) com busca automática de CNPJ e CEP, assinatura digital e anexos." />
+  <meta name="description" content="Crie contratos jurídicos completos em PDF A4 (Honorários Advocatícios, Distrato, Locação, Serviços, Veículos, Imóveis e Confissão de Dívida) com busca automática de CNPJ e CEP, assinatura digital e anexos." />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8825698523285344" crossorigin="anonymous"></script>
   <script src="https://sdk.mercadopago.com/js/v2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -63,6 +63,15 @@
     .doc-status.erro { color: var(--danger); }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .row-cep { display: grid; grid-template-columns: 155px 1fr; gap: 10px; }
+    .barra-perfil {
+      display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .btn-perfil {
+      flex: 1; background: #f1f5f9; color: #0f2942; border: 1px solid #cbd5e1;
+      padding: 7px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 700;
+      cursor: pointer; transition: 0.2s;
+    }
+    .btn-perfil:hover { background: #e2e8f0; }
     .checkbox-group { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
     .checkbox-item {
       display: flex; align-items: center; gap: 8px; font-size: 0.86rem; cursor: pointer;
@@ -119,8 +128,12 @@
     .testemunha-inputs input {
       margin-bottom: 0; padding: 6px 8px; font-size: 0.78rem;
     }
+    .box-bloqueio-pagamento {
+      background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 8px;
+      padding: 12px; margin-bottom: 10px; font-size: 0.8rem; color: #475569; text-align: center;
+    }
     .box-envio-remoto {
-      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;
+      display: none; background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px;
       padding: 12px; margin-bottom: 10px;
     }
     .btn-link-remoto {
@@ -236,6 +249,8 @@
       <label>Selecione o Modelo Profissional</label>
       <select id="tipoContrato" onchange="atualizarCamposEspecificos(); renderizarContrato();">
         <option value="servicos">Prestação de Serviços Profissionais (MEI / Autônomo / PJ)</option>
+        <option value="honorarios">Contrato de Honorários Advocatícios (Fixo + Êxito / OAB)</option>
+        <option value="distrato">Termo de Distrato e Rescisão Contratual Amigável</option>
         <option value="locacao">Locação de Imóvel Residencial / Comercial</option>
         <option value="veiculo">Compra e Venda de Veículo Usado</option>
         <option value="imovel">Compromisso Particular de Compra e Venda de Imóvel</option>
@@ -244,6 +259,10 @@
 
       <!-- PARTE 1 -->
       <div class="section-title" id="tituloSecaoP1">2. Contratante</div>
+      <div class="barra-perfil">
+        <button type="button" class="btn-perfil" onclick="salvarDadosEmitente()">💾 Salvar Meus Dados (Parte 1)</button>
+        <button type="button" class="btn-perfil" onclick="preencherDadosEmitenteSalvos()">📂 Preencher Meus Dados</button>
+      </div>
       <div class="row">
         <div>
           <label>Natureza</label>
@@ -336,11 +355,11 @@
 
       <div class="row">
         <div>
-          <label>Valor Total / Mensal (R$)</label>
+          <label id="labelValorContrato">Valor Total / Mensal (R$)</label>
           <input type="text" id="valorContrato" placeholder="Ex: 2.500,00" oninput="renderizarContrato()" />
         </div>
         <div>
-          <label>Forma de Pagamento</label>
+          <label id="labelFormaPagamento">Forma de Pagamento</label>
           <input type="text" id="formaPagamento" lang="pt-BR" spellcheck="true" placeholder="Ex: Via Pix até o dia 05" oninput="renderizarContrato()" />
         </div>
       </div>
@@ -378,7 +397,7 @@
       <small id="statusRevisao" style="display:block; text-align:center; font-size:0.76rem; color:#1d4ed8; margin-top:4px;"></small>
     </div>
 
-    <!-- SEÇÃO 6: ANEXOS (PERMANECE DISPONÍVEL PARA O CONTRATADO ANEXAR OS DOCUMENTOS DELE, TRAVANDO OS DO EMITENTE) -->
+    <!-- SEÇÃO 6: ANEXOS -->
     <div class="section-title" id="tituloSecaoAnexos">6. Anexar Documentos ao Final do PDF</div>
     <div class="anexo-box">
       <p style="font-size:0.84rem; color:#475569; margin-bottom:8px;">
@@ -389,7 +408,7 @@
     </div>
 
     <!-- SEÇÃO 7: ASSINATURAS E ENVIO/DEVOLUÇÃO -->
-    <div class="section-title" id="tituloSecaoAssinaturas">7. Assinatura Digital e Envio Remoto</div>
+    <div class="section-title" id="tituloSecaoAssinaturas">7. Assinatura Digital e Envio Remoto (24h)</div>
     <p style="font-size:0.8rem; color:#475569; margin-bottom:8px;">
       Assine abaixo na tela (ou deixe em branco para assinar com <strong>GOV.BR</strong>, <strong>Certificado Digital e-CPF/e-CNPJ</strong> ou à caneta):
     </p>
@@ -436,11 +455,16 @@
       </div>
     </div>
 
-    <!-- CAIXA DE ENVIO / DEVOLUÇÃO POR WHATSAPP E E-MAIL -->
-    <div class="box-envio-remoto">
+    <!-- AVISO ANTES DO PAGAMENTO -->
+    <div id="boxBloqueioPagamento" class="box-bloqueio-pagamento">
+      🔒 <strong>Envio Remoto por WhatsApp e E-mail (24h):</strong> Será liberado automaticamente assim que o documento for concluído/pago. Após liberado, você poderá enviar às partes e testemunhas e receber de volta por 24 horas.
+    </div>
+
+    <!-- CAIXA DE ENVIO / DEVOLUÇÃO POR WHATSAPP E E-MAIL (LIBERADA APÓS PAGAMENTO POR 24H) -->
+    <div id="boxEnvioRemoto" class="box-envio-remoto">
       <div id="wrapContatoEmitente">
-        <p style="font-size: 0.78rem; font-weight: 700; color: #0f2942; margin-bottom: 6px;">
-          📩 Dados do Escritório / Emitente para Devolução Assinada (Opcional):
+        <p style="font-size: 0.78rem; font-weight: 700; color: #14532d; margin-bottom: 6px;">
+          ✅ Envio Remoto Liberado por 24h • Seus Dados para Devolução (Opcional):
         </p>
         <div class="row">
           <div>
@@ -492,7 +516,7 @@
       <summary>⚖️ Validade Jurídica & Fluxo de Assinatura (Clique para ver)</summary>
       <ul>
         <li><strong>Dispensa Cartório:</strong> Contratos particulares têm plena validade jurídica pelo Código Civil (art. 107) e força de título executivo com 2 testemunhas (art. 784, III do CPC), exceto escritura pública de imóvel ou transferência no DETRAN.</li>
-        <li><strong>Fluxo de Escritório:</strong> 1) Você preenche, anexa seus docs, assina e envia ao Contratado; 2) O Contratado anexa os docs dele, assina e devolve para o seu WhatsApp/E-mail; 3) Você envia o link retornado às Testemunhas 1 e 2 e baixa o PDF final completo.</li>
+        <li><strong>Tramitação por 24h:</strong> Após concluir/pagar, o envio por WhatsApp e E-mail fica liberado por 24 horas para ida e volta entre contratante, contratado e testemunhas.</li>
         <li><strong>Com GOV.BR ou Certificado Digital (e-CPF / e-CNPJ A1/A3):</strong> Deixe o quadro na tela em branco, baixe o PDF limpo e assine gratuitamente em <strong>assinador.iti.br</strong> ou no <strong>Adobe Acrobat Reader</strong>.</li>
       </ul>
     </details>
@@ -500,7 +524,7 @@
     <div style="margin-top: 10px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; display: flex; align-items: center; gap: 10px; font-size: 0.78rem; color: #475569; line-height: 1.45;">
       <span style="font-size: 1.1rem;">🔒</span>
       <span>
-        <strong>Privacidade LGPD:</strong> Seus documentos anexados e assinaturas são processados localmente no navegador e <strong>nunca ficam salvos</strong> em banco de dados (links remotos expiram automaticamente em 24h).
+        <strong>Privacidade LGPD:</strong> Seus documentos anexados e assinaturas são processados localmente no navegador e <strong>nunca ficam salvos</strong> em banco de dados (links remotos e liberações expiram automaticamente em 24h).
         <a href="https://jaraguahub.com.br/privacidade.html" target="_blank" rel="noopener" style="color: #1d4ed8; text-decoration: underline;">Política de Privacidade</a>.
       </span>
     </div>
@@ -527,7 +551,7 @@
       <button onclick="fecharCheckout()" style="border:none; background:none; font-size:1.3rem; cursor:pointer;">✕</button>
     </div>
     <p style="font-size:0.88rem; color:#475569; margin-bottom:12px;">
-      Após a confirmação do pagamento de <strong>R$ 7,90</strong>, o download do seu contrato completo em PDF A4 (com assinaturas, selo de autenticidade, anexos integrados e sem marca d'água) iniciará automaticamente.
+      Após a confirmação do pagamento de <strong>R$ 7,90</strong>, o download do seu PDF A4 limpo iniciará e o envio remoto por WhatsApp e E-mail ficará liberado por <strong>24 horas</strong>.
     </p>
     <label>Seu E-mail para Comprovante</label>
     <input type="email" id="payerEmail" placeholder="seuemail@exemplo.com" />
@@ -546,6 +570,7 @@
   let anexos = [];
   let mpPublicKey = '';
   let modoGratuitoAtivo = false;
+  let documentoLiberado24h = false;
   let intervalStatus = null;
   let modoSomenteAssinatura = false;
   let zapEmitenteSalvo = '';
@@ -555,6 +580,57 @@
   let dadosCepCache = { p1: null, p2: null, imovel: null };
 
   let codigoDocumento = 'JH-' + Math.floor(1000 + Math.random() * 9000) + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+
+  function atualizarEstadoLiberacao24h() {
+    const boxBloqueio = document.getElementById('boxBloqueioPagamento');
+    const boxEnvio = document.getElementById('boxEnvioRemoto');
+    if (documentoLiberado24h || modoSomenteAssinatura) {
+      if (boxBloqueio) boxBloqueio.style.display = 'none';
+      if (boxEnvio) boxEnvio.style.display = 'block';
+    } else {
+      if (boxBloqueio) boxBloqueio.style.display = 'block';
+      if (boxEnvio) boxEnvio.style.display = 'none';
+    }
+  }
+
+  function salvarDadosEmitente() {
+    const perfil = {
+      p1Tipo: document.getElementById('p1Tipo').value,
+      p1Doc: document.getElementById('p1Doc').value,
+      p1Nome: document.getElementById('p1Nome').value,
+      p1Rg: document.getElementById('p1Rg').value,
+      p1Qual: document.getElementById('p1Qual').value,
+      p1Cep: document.getElementById('p1Cep').value,
+      p1Num: document.getElementById('p1Num').value,
+      p1End: document.getElementById('p1End').value,
+      cid: document.getElementById('cidadeForo').value,
+      zap: document.getElementById('zapEmitente').value,
+      eml: document.getElementById('emailEmitente').value
+    };
+    localStorage.setItem('contratopro_emitente_salvo', JSON.stringify(perfil));
+    alert('✓ Seus dados de emitente/advogado foram salvos neste navegador!');
+  }
+
+  function preencherDadosEmitenteSalvos() {
+    const raw = localStorage.getItem('contratopro_emitente_salvo');
+    if (!raw) {
+      alert('Nenhum dado salvo encontrado neste navegador. Preencha os campos da Parte 1 e clique em "Salvar Meus Dados".');
+      return;
+    }
+    const d = JSON.parse(raw);
+    if (d.p1Tipo) { document.getElementById('p1Tipo').value = d.p1Tipo; aoMudarTipoPessoa('p1'); }
+    if (d.p1Doc) document.getElementById('p1Doc').value = d.p1Doc;
+    if (d.p1Nome) document.getElementById('p1Nome').value = d.p1Nome;
+    if (d.p1Rg) document.getElementById('p1Rg').value = d.p1Rg;
+    if (d.p1Qual) document.getElementById('p1Qual').value = d.p1Qual;
+    if (d.p1Cep) document.getElementById('p1Cep').value = d.p1Cep;
+    if (d.p1Num) document.getElementById('p1Num').value = d.p1Num;
+    if (d.p1End) document.getElementById('p1End').value = d.p1End;
+    if (d.cid) document.getElementById('cidadeForo').value = d.cid;
+    if (d.zap) document.getElementById('zapEmitente').value = d.zap;
+    if (d.eml) document.getElementById('emailEmitente').value = d.eml;
+    renderizarContrato();
+  }
 
   function mascaraZapEmitente() {
     const el = document.getElementById('zapEmitente');
@@ -603,14 +679,18 @@
     }
   }
 
-  // --- ENVIO E DEVOLUÇÃO POR WHATSAPP, E-MAIL OU LINK CURTO ---
   async function processarLinkRemoto(acao) {
+    if (!documentoLiberado24h && !modoSomenteAssinatura && !modoGratuitoAtivo) {
+      alert('Conclua o pagamento do documento primeiro para liberar o envio remoto por 24 horas.');
+      return;
+    }
+
     if (!modoSomenteAssinatura) {
       revisarOrtografiaTexto(true);
     }
     const statusEl = document.getElementById('statusLinkRemoto');
     statusEl.style.color = '#1d4ed8';
-    statusEl.innerText = 'Preparando documento seguro...';
+    statusEl.innerText = 'Preparando link válido por 24h...';
 
     const zapAtual = modoSomenteAssinatura
       ? zapEmitenteSalvo
@@ -619,7 +699,6 @@
       ? emailEmitenteSalvo
       : (document.getElementById('emailEmitente')?.value || '').trim();
 
-    // Marca os anexos existentes como travados para quem receber o próximo link
     const anexosParaEnvio = anexos.map(a => ({ ...a, travado: true }));
 
     const pacote = {
@@ -712,7 +791,6 @@
         return;
       }
 
-      // Ação padrão: copiar link
       try {
         await navigator.clipboard.writeText(urlFinal);
         statusEl.style.color = '#059669';
@@ -740,6 +818,7 @@
       const d = await resp.json();
 
       modoSomenteAssinatura = true;
+      documentoLiberado24h = true;
       zapEmitenteSalvo = (d.zap || '').replace(/\D/g, '');
       emailEmitenteSalvo = (d.eml || '').trim();
       if (d.cod) codigoDocumento = d.cod;
@@ -782,13 +861,11 @@
       if (d.t2Nome) document.getElementById('t2Nome').value = d.t2Nome;
       if (d.t2Cpf) document.getElementById('t2Cpf').value = d.t2Cpf;
 
-      // Carrega anexos do emitente como travados
       if (Array.isArray(d.anx)) {
         anexos = d.anx.map(a => ({ ...a, travado: true }));
         atualizarListaAnexos();
       }
 
-      // Bloqueia totalmente o formulário de edição para impedir adulteração
       const blocoEdicao = document.getElementById('blocoEdicaoFormulario');
       blocoEdicao.style.display = 'none';
       blocoEdicao.querySelectorAll('input, select, textarea, button').forEach(el => {
@@ -799,6 +876,7 @@
       document.getElementById('tituloSecaoAssinaturas').innerText = 'Assinatura Digital do Contrato';
       document.getElementById('wrapContatoEmitente').style.display = 'none';
       document.getElementById('wrapBotoesDevolucao').style.display = 'block';
+      atualizarEstadoLiberacao24h();
 
       if (d.a1) {
         assinaturasData.p1 = d.a1;
@@ -1146,7 +1224,7 @@
   function formatarNomeProprioBr(texto) {
     if (!texto) return texto;
     const preposicoes = new Set(['da', 'de', 'do', 'das', 'dos', 'e', 'em', 'na', 'no', 'nas', 'nos', 'a', 'o', 'as', 'os']);
-    const siglas = new Set(['ltda', 'me', 'epp', 'eireli', 's/a', 'sa', 's.a.', 'cnpj', 'cpf', 'rg', 'ie', 'sp', 'rj', 'mg', 'rs', 'pr', 'sc', 'ba', 'pe', 'ce', 'df', 'go', 'es', 'mt', 'ms', 'pa', 'am', 'ma', 'pb', 'rn', 'al', 'se', 'pi', 'ro', 'to', 'ac', 'ap', 'rr']);
+    const siglas = new Set(['ltda', 'me', 'epp', 'eireli', 's/a', 'sa', 's.a.', 'cnpj', 'cpf', 'rg', 'ie', 'oab', 'sp', 'rj', 'mg', 'rs', 'pr', 'sc', 'ba', 'pe', 'ce', 'df', 'go', 'es', 'mt', 'ms', 'pa', 'am', 'ma', 'pb', 'rn', 'al', 'se', 'pi', 'ro', 'to', 'ac', 'ap', 'rr']);
 
     return texto
       .replace(/\s{2,}/g, ' ')
@@ -1174,6 +1252,7 @@
     [/\bproprietario\b/gi, 'proprietário'], [/\bdivida\b/gi, 'dívida'],
     [/\bcredito\b/gi, 'crédito'], [/\bdebito\b/gi, 'débito'],
     [/\bclausula\b/gi, 'cláusula'], [/\brescisao\b/gi, 'rescisão'],
+    [/\bdistrato\b/gi, 'distrato'], [/\bhonorarios\b/gi, 'honorários'],
     [/\bobservacao\b/gi, 'observação'], [/\bobservacoes\b/gi, 'observações'],
     [/\bdescricao\b/gi, 'descrição'], [/\bdocumentacao\b/gi, 'documentação'],
     [/\btecnico\b/gi, 'técnico'], [/\btecnica\b/gi, 'técnica'],
@@ -1231,7 +1310,7 @@
         }
       });
 
-      ['p1Qual', 'p1End', 'p2Qual', 'p2End', 'detalheObjeto', 'formaPagamento', 'prazoContrato'].forEach(id => {
+      ['p1Qual', 'p1End', 'p2Qual', 'p2End', 'detalheObjeto', 'extra1', 'extra2', 'formaPagamento', 'prazoContrato'].forEach(id => {
         const el = document.getElementById(id);
         if (el && el.value.trim()) {
           const antes = el.value;
@@ -1445,6 +1524,34 @@
       <label>Descrição Detalhada dos Serviços Contratados</label>
       <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="3" placeholder="Ex: Desenvolvimento de website institucional, configuração de hospedagem e suporte técnico..." oninput="renderizarContrato()"></textarea>
     `,
+    honorarios: `
+      <label>Objeto da Atuação Jurídica / Processo / Consultoria</label>
+      <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="3" placeholder="Ex: Patrocínio de ação trabalhista / previdenciária / cível até a instância final..." oninput="renderizarContrato()"></textarea>
+      <div class="row">
+        <div>
+          <label>Inscrição OAB / UF do Advogado</label>
+          <input type="text" id="extra1" lang="pt-BR" placeholder="Ex: OAB/SP 000.000" oninput="renderizarContrato()" />
+        </div>
+        <div>
+          <label>Honorários de Êxito (%)</label>
+          <input type="text" id="extra2" lang="pt-BR" placeholder="Ex: 30% sobre o proveito econômico" oninput="renderizarContrato()" />
+        </div>
+      </div>
+    `,
+    distrato: `
+      <label>Identificação do Contrato Original a ser Encerrado (Data, Objeto e Partes)</label>
+      <textarea id="detalheObjeto" lang="pt-BR" spellcheck="true" rows="3" placeholder="Ex: Contrato de prestação de serviços / locação firmado em 10/01/2026..." oninput="renderizarContrato()"></textarea>
+      <div class="row">
+        <div>
+          <label>Condição de Quitação / Acerto</label>
+          <input type="text" id="extra1" lang="pt-BR" placeholder="Ex: Quitação plena e recíproca" oninput="renderizarContrato()" />
+        </div>
+        <div>
+          <label>Data Efetiva do Encerramento</label>
+          <input type="text" id="extra2" lang="pt-BR" placeholder="Ex: A partir desta data" oninput="renderizarContrato()" />
+        </div>
+      </div>
+    `,
     locacao: `
       <div class="row-cep">
         <div>
@@ -1509,6 +1616,8 @@
 
     const rotulosPartes = {
       servicos: ['2. Contratante (Cliente)', 'Nome Completo do(a) Contratante', '3. Contratado(a) (Prestador)', 'Nome Completo do(a) Contratado(a)', 'Contratante', 'Contratado(a)'],
+      honorarios: ['2. Cliente / Outorgante', 'Nome Completo do(a) Cliente', '3. Advogado(a) / Sociedade', 'Nome Completo do(a) Advogado(a) / Escritório', 'Cliente', 'Advogado(a)'],
+      distrato: ['2. Parte 1 (Contratante)', 'Nome Completo da Parte 1', '3. Parte 2 (Contratado(a))', 'Nome Completo da Parte 2', 'Parte 1', 'Parte 2'],
       locacao: ['2. Locador(a) (Proprietário)', 'Nome Completo do(a) Locador(a)', '3. Locatário(a) (Inquilino)', 'Nome Completo do(a) Locatário(a)', 'Locador(a)', 'Locatário(a)'],
       veiculo: ['2. Vendedor(a) (Proprietário)', 'Nome Completo do(a) Vendedor(a)', '3. Comprador(a)', 'Nome Completo do(a) Comprador(a)', 'Vendedor(a)', 'Comprador(a)'],
       imovel: ['2. Promitente Vendedor(a)', 'Nome Completo do(a) Vendedor(a)', '3. Promitente Comprador(a)', 'Nome Completo do(a) Comprador(a)', 'Vendedor(a)', 'Comprador(a)'],
@@ -1569,24 +1678,25 @@
     renderizarContrato();
   }
 
-  function formatarParte(prefixo, papel) {
+  function formatarParte(prefixo, papel, oabExtra = '') {
     const tipo = document.getElementById(prefixo + 'Tipo').value;
     const nome = document.getElementById(prefixo + 'Nome').value.trim() || `[NOME COMPLETO / RAZÃO SOCIAL DO ${papel}]`;
     const doc = document.getElementById(prefixo + 'Doc').value.trim() || (tipo === 'PF' ? '000.000.000-00' : '00.000.000/0001-00');
     const rg = document.getElementById(prefixo + 'Rg').value.trim() || '00.000.000-0';
     const qual = document.getElementById(prefixo + 'Qual').value.trim() || 'brasileiro(a)';
     const end = document.getElementById(prefixo + 'End').value.trim() || '[ENDEREÇO COMPLETO COM CEP]';
+    const oabTexto = oabExtra ? `, inscrito(a) na <strong>${oabExtra}</strong>` : '';
 
     if (tipo === 'PJ') {
       const ieTexto = rg !== '00.000.000-0' ? `, Inscrição Estadual ${rg}` : '';
-      return `<strong>${nome}</strong>, pessoa jurídica de direito privado, inscrita no CNPJ sob o nº <strong>${doc}</strong>${ieTexto}, com sede em ${end}, neste ato representada na forma de seu contrato social, doravante denominada simplesmente <strong>${papel}</strong>`;
+      return `<strong>${nome}</strong>, pessoa jurídica de direito privado, inscrita no CNPJ sob o nº <strong>${doc}</strong>${ieTexto}${oabTexto}, com sede em ${end}, doravante denominada simplesmente <strong>${papel}</strong>`;
     }
-    return `<strong>${nome}</strong>, ${qual}, portador(a) da cédula de identidade RG nº ${rg} e inscrito(a) no CPF sob o nº <strong>${doc}</strong>, residente e domiciliado(a) em ${end}, doravante denominado(a) simplesmente <strong>${papel}</strong>`;
+    return `<strong>${nome}</strong>, ${qual}, portador(a) da cédula de identidade RG nº ${rg} e inscrito(a) no CPF sob o nº <strong>${doc}</strong>${oabTexto}, residente e domiciliado(a) em ${end}, doravante denominado(a) simplesmente <strong>${papel}</strong>`;
   }
 
   function renderizarContrato() {
     const tipo = document.getElementById('tipoContrato').value;
-    const objeto = document.getElementById('detalheObjeto')?.value.trim() || '[DESCRIÇÃO DETALHADA DO OBJETO DO CONTRATO]';
+    const objeto = document.getElementById('detalheObjeto')?.value.trim() || '[DESCRIÇÃO DETALHADA DO OBJETO]';
     const valor = document.getElementById('valorContrato').value.trim() || '0,00';
     const pagamento = document.getElementById('formaPagamento').value.trim() || 'à vista mediante transferência Pix';
     const prazo = document.getElementById('prazoContrato').value.trim() || '12 (doze) meses';
@@ -1597,6 +1707,8 @@
 
     const titulos = {
       servicos: ['INSTRUMENTO PARTICULAR DE CONTRATO DE PRESTAÇÃO DE SERVIÇOS', 'CONTRATANTE', 'CONTRATADO(A)'],
+      honorarios: ['CONTRATO PARTICULAR DE PRESTAÇÃO DE SERVIÇOS ADVOCATÍCIOS E HONORÁRIOS', 'CLIENTE', 'ADVOGADO(A)'],
+      distrato: ['INSTRUMENTO PARTICULAR DE DISTRATO E ENCERRAMENTO CONTRATUAL', 'PARTE 1', 'PARTE 2'],
       locacao: ['CONTRATO PARTICULAR DE LOCAÇÃO DE IMÓVEL', 'LOCADOR(A)', 'LOCATÁRIO(A)'],
       veiculo: ['CONTRATO PARTICULAR DE COMPRA E VENDA DE VEÍCULO USADO', 'VENDEDOR(A)', 'COMPRADOR(A)'],
       imovel: ['INSTRUMENTO PARTICULAR DE COMPROMISSO DE COMPRA E VENDA DE IMÓVEL', 'PROMITENTE VENDEDOR(A)', 'PROMITENTE COMPRADOR(A)'],
@@ -1604,8 +1716,9 @@
     };
 
     const [tituloDoc, papel1, papel2] = titulos[tipo];
+    const oabAdv = tipo === 'honorarios' ? (document.getElementById('extra1')?.value.trim() || '') : '';
     const qualP1 = formatarParte('p1', papel1);
-    const qualP2 = formatarParte('p2', papel2);
+    const qualP2 = formatarParte('p2', papel2, oabAdv);
 
     const nomeP1Ass = document.getElementById('p1Nome').value.trim();
     const nomeP2Ass = document.getElementById('p2Nome').value.trim();
@@ -1619,43 +1732,74 @@
 
     let clausulas = [];
 
-    clausulas.push({
-      titulo: 'CLÁUSULA PRIMEIRA — DO OBJETO',
-      texto: `O presente instrumento tem por objeto: ${objeto}.`
-    });
-
-    clausulas.push({
-      titulo: 'CLÁUSULA SEGUNDA — DO VALOR E DAS CONDIÇÕES DE PAGAMENTO',
-      texto: `Pelo objeto pactuado na cláusula anterior, o(a) <strong>${papel2}</strong> pagará ao(à) <strong>${papel1}</strong> a importância certa e ajustada de <strong>R$ ${valor}</strong>, a ser quitada da seguinte forma: ${pagamento}.`
-    });
-
-    if (tipo === 'locacao') {
-      const garantia = document.getElementById('extra1')?.value || 'Caução';
-      const indice = document.getElementById('extra2')?.value || 'IPCA';
+    if (tipo === 'honorarios') {
+      const exito = document.getElementById('extra2')?.value.trim() || '30% (trinta por cento) sobre o proveito econômico obtido';
       clausulas.push({
-        titulo: 'CLÁUSULA TERCEIRA — DO PRAZO, REAJUSTE E GARANTIA LOCATÍCIA',
-        texto: `A presente locação vigorará pelo prazo de <strong>${prazo}</strong>, regendo-se pela Lei nº 8.245/1991. O valor do aluguel será reajustado anualmente pela variação acumulada do índice <strong>${indice}</strong>. Como garantia do fiel cumprimento das obrigações contratuais, ajusta-se a modalidade: <strong>${garantia}</strong>.`
+        titulo: 'CLÁUSULA PRIMEIRA — DO OBJETO E ATUAÇÃO JURÍDICA',
+        texto: `O presente contrato tem por objeto a prestação de serviços advocatícios referentes a: ${objeto}. O(A) ADVOGADO(A) atuará com zelo, diligência e independência técnica na defesa dos interesses do(a) CLIENTE.`
       });
-    } else if (tipo === 'veiculo') {
       clausulas.push({
-        titulo: 'CLÁUSULA TERCEIRA — DA TRADIÇÃO, TRANSFERÊNCIA E RESPONSABILIDADES',
-        texto: `O(A) <strong>${papel1}</strong> declara que o veículo encontra-se livre e desembaraçado de quaisquer ônus, gravames ou débitos anteriores à data da entrega. O(A) <strong>${papel2}</strong> assume integral responsabilidade civil, administrativa e criminal pelo veículo a partir da assinatura deste instrumento, obrigando-se a efetuar a transferência de propriedade junto ao DETRAN no prazo legal de 30 (trinta) dias.`
+        titulo: 'CLÁUSULA SEGUNDA — DOS HONORÁRIOS CONTRATUAIS, ÊXITO E SUCUMBÊNCIA',
+        texto: `Pelos serviços prestados, o(a) CLIENTE pagará honorários iniciais/fixos no valor de <strong>R$ ${valor}</strong>, na forma: ${pagamento}, além de honorários de êxito correspondentes a <strong>${exito}</strong>. Nos termos do art. 23 da Lei nº 8.906/1994 (Estatuto da Advocacia e da OAB), os honorários de sucumbência fixados em juízo pertencem exclusivamente ao(à) ADVOGADO(A), cumulando-se com os honorários ora contratados.`
       });
-    } else if (tipo === 'servicos') {
       clausulas.push({
-        titulo: 'CLÁUSULA TERCEIRA — DO PRAZO E DA AUTONOMIA TÉCNICA',
-        texto: `Os serviços ora contratados serão executados no prazo de <strong>${prazo}</strong>, com plena autonomia técnica e operacional pelo(a) <strong>${papel2}</strong>, inexistindo qualquer vínculo empregatício, subordinação hierárquica ou exclusividade entre as partes, nos termos do Código Civil Brasileiro.`
+        titulo: 'CLÁUSULA TERCEIRA — DAS CUSTAS, DESPESAS E VIGÊNCIA',
+        texto: `Custas judiciais, taxas, emolumentos cartorários, perícias e deslocamentos correm por conta do(a) CLIENTE, salvo concessão de justiça gratuita. Este contrato vigora pelo prazo de <strong>${prazo}</strong> ou até o encerramento definitivo da demanda/assunto.`
       });
-    } else if (tipo === 'imovel') {
+    } else if (tipo === 'distrato') {
+      const quitacao = document.getElementById('extra1')?.value.trim() || 'quitação plena, geral e irrevogável';
+      const dataEnc = document.getElementById('extra2')?.value.trim() || 'a partir da assinatura deste instrumento';
       clausulas.push({
-        titulo: 'CLÁUSULA TERCEIRA — DA POSSE E DA ESCRITURA DEFINITIVA',
-        texto: `Quitado integralmente o preço ajustado, o(a) <strong>${papel1}</strong> obriga-se a outorgar a escritura pública definitiva de compra e venda livre de quaisquer ônus reais ou fiscais anteriores, correndo por conta do(a) <strong>${papel2}</strong> os emolumentos cartorários, ITBI e registro imobiliário.`
+        titulo: 'CLÁUSULA PRIMEIRA — DO ENCERRAMENTO DO CONTRATO ANTERIOR',
+        texto: `As partes resolvem, de comum acordo, rescindir e encerrar definitivamente o ajuste anterior descrito como: ${objeto}, produzindo seus efeitos ${dataEnc}.`
+      });
+      clausulas.push({
+        titulo: 'CLÁUSULA SEGUNDA — DO ACERTO FINANCEIRO E DA QUITAÇÃO',
+        texto: `A título de acerto final / saldo remanescente, ajusta-se o valor de <strong>R$ ${valor}</strong>, mediante: ${pagamento}. Com o cumprimento do ora disposto, as partes outorgam entre si <strong>${quitacao}</strong>, nada mais tendo a reclamar a qualquer título.`
+      });
+      clausulas.push({
+        titulo: 'CLÁUSULA TERCEIRA — DAS OBRIGAÇÕES PÓS-ENCERRAMENTO',
+        texto: `Eventuais pendências operacionais ou entrega de bens/documentos deverão ser concluídas no prazo de <strong>${prazo}</strong>.`
       });
     } else {
       clausulas.push({
-        titulo: 'CLÁUSULA TERCEIRA — DO RECONHECIMENTO E VENCIMENTO ANTECIPADO',
-        texto: `O(A) <strong>${papel2}</strong> reconhece a liquidez, certeza e exigibilidade da dívida ora confessada. O inadimplemento de qualquer parcela implicará no vencimento antecipado da totalidade do saldo devedor, constituindo o presente instrumento título executivo extrajudicial nos termos do art. 784, inciso III, do Código de Processo Civil.`
+        titulo: 'CLÁUSULA PRIMEIRA — DO OBJETO',
+        texto: `O presente instrumento tem por objeto: ${objeto}.`
       });
+
+      clausulas.push({
+        titulo: 'CLÁUSULA SEGUNDA — DO VALOR E DAS CONDIÇÕES DE PAGAMENTO',
+        texto: `Pelo objeto pactuado na cláusula anterior, o(a) <strong>${papel2}</strong> pagará ao(à) <strong>${papel1}</strong> a importância certa e ajustada de <strong>R$ ${valor}</strong>, a ser quitada da seguinte forma: ${pagamento}.`
+      });
+
+      if (tipo === 'locacao') {
+        const garantia = document.getElementById('extra1')?.value || 'Caução';
+        const indice = document.getElementById('extra2')?.value || 'IPCA';
+        clausulas.push({
+          titulo: 'CLÁUSULA TERCEIRA — DO PRAZO, REAJUSTE E GARANTIA LOCATÍCIA',
+          texto: `A presente locação vigorará pelo prazo de <strong>${prazo}</strong>, regendo-se pela Lei nº 8.245/1991. O valor do aluguel será reajustado anualmente pela variação acumulada do índice <strong>${indice}</strong>. Como garantia do fiel cumprimento das obrigações contratuais, ajusta-se a modalidade: <strong>${garantia}</strong>.`
+        });
+      } else if (tipo === 'veiculo') {
+        clausulas.push({
+          titulo: 'CLÁUSULA TERCEIRA — DA TRADIÇÃO, TRANSFERÊNCIA E RESPONSABILIDADES',
+          texto: `O(A) <strong>${papel1}</strong> declara que o veículo encontra-se livre e desembaraçado de quaisquer ônus, gravames ou débitos anteriores à data da entrega. O(A) <strong>${papel2}</strong> assume integral responsabilidade civil, administrativa e criminal pelo veículo a partir da assinatura deste instrumento, obrigando-se a efetuar a transferência de propriedade junto ao DETRAN no prazo legal de 30 (trinta) dias.`
+        });
+      } else if (tipo === 'servicos') {
+        clausulas.push({
+          titulo: 'CLÁUSULA TERCEIRA — DO PRAZO E DA AUTONOMIA TÉCNICA',
+          texto: `Os serviços ora contratados serão executados no prazo de <strong>${prazo}</strong>, com plena autonomia técnica e operacional pelo(a) <strong>${papel2}</strong>, inexistindo qualquer vínculo empregatício, subordinação hierárquica ou exclusividade entre as partes, nos termos do Código Civil Brasileiro.`
+        });
+      } else if (tipo === 'imovel') {
+        clausulas.push({
+          titulo: 'CLÁUSULA TERCEIRA — DA POSSE E DA ESCRITURA DEFINITIVA',
+          texto: `Quitado integralmente o preço ajustado, o(a) <strong>${papel1}</strong> obriga-se a outorgar a escritura pública definitiva de compra e venda livre de quaisquer ônus reais ou fiscais anteriores, correndo por conta do(a) <strong>${papel2}</strong> os emolumentos cartorários, ITBI e registro imobiliário.`
+        });
+      } else {
+        clausulas.push({
+          titulo: 'CLÁUSULA TERCEIRA — DO RECONHECIMENTO E VENCIMENTO ANTECIPADO',
+          texto: `O(A) <strong>${papel2}</strong> reconhece a liquidez, certeza e exigibilidade da dívida ora confessada. O inadimplemento de qualquer parcela implicará no vencimento antecipado da totalidade do saldo devedor, constituindo o presente instrumento título executivo extrajudicial nos termos do art. 784, inciso III, do Código de Processo Civil.`
+        });
+      }
     }
 
     clausulas.push({
@@ -1723,7 +1867,7 @@
           </div>
           <div class="linha-ass">
             ${nomeP2Ass ? `<strong>${nomeP2Ass.toUpperCase()}</strong><br/>` : ''}
-            <strong>${papel2}</strong><br/>
+            <strong>${papel2}</strong>${oabAdv ? ` (${oabAdv})` : ''}<br/>
             CPF/CNPJ: ${docP2Ass}
           </div>
         </div>
@@ -1774,13 +1918,42 @@
       mpPublicKey = data.publicKey;
       modoGratuitoAtivo = Boolean(data.modoGratuito);
 
+      if (modoGratuitoAtivo) {
+        documentoLiberado24h = true;
+      } else {
+        const check = await fetch(`/api/verificar-acesso/${encodeURIComponent(codigoDocumento)}`);
+        const checkData = await check.json();
+        documentoLiberado24h = Boolean(checkData.pago);
+      }
+
+      atualizarEstadoLiberacao24h();
+
       const btn = document.getElementById('btnGerarPrincipal');
       if (btn) {
-        btn.innerText = modoGratuitoAtivo
-          ? 'Gerar PDF Oficial Limpo + Anexos (Grátis • Período de Teste)'
-          : 'Gerar PDF Oficial Limpo + Anexos (R$ 7,90)';
+        if (documentoLiberado24h) {
+          btn.innerText = '📥 Baixar PDF Oficial Completo + Anexos (Liberado 24h)';
+        } else {
+          btn.innerText = 'Gerar PDF Oficial Limpo + Anexos (R$ 7,90)';
+        }
       }
     } catch (e) { console.error(e); }
+  }
+
+  async function aoConcluirPagamento() {
+    documentoLiberado24h = true;
+    if (modoGratuitoAtivo) {
+      await fetch('/api/confirmar-teste-gratuito', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cod: codigoDocumento })
+      }).catch(() => {});
+    }
+    atualizarEstadoLiberacao24h();
+    await gerarPdfCompletoComAnexos();
+    const btn = document.getElementById('btnGerarPrincipal');
+    if (btn) {
+      btn.innerText = '📥 Baixar PDF Oficial Completo + Anexos (Liberado 24h)';
+    }
   }
 
   async function abrirCheckout() {
@@ -1806,8 +1979,8 @@
 
     await carregarConfig();
 
-    if (modoGratuitoAtivo) {
-      await gerarPdfCompletoComAnexos();
+    if (modoGratuitoAtivo || documentoLiberado24h) {
+      await aoConcluirPagamento();
       return;
     }
 
@@ -1832,12 +2005,12 @@
           const res = await fetch('/api/criar-pagamento', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ formData, email })
+            body: JSON.stringify({ formData, email, codDocumento: codigoDocumento })
           });
           const data = await res.json();
           if (data.status === 'approved') {
             fecharCheckout();
-            await gerarPdfCompletoComAnexos();
+            await aoConcluirPagamento();
           } else if (data.qr_code_base64) {
             document.getElementById('paymentBrick_container').style.display = 'none';
             document.getElementById('pixResultado').style.display = 'block';
@@ -1859,7 +2032,7 @@
       if (data.status === 'approved') {
         clearInterval(intervalStatus);
         fecharCheckout();
-        await gerarPdfCompletoComAnexos();
+        await aoConcluirPagamento();
       }
     }, 3500);
   }
@@ -2003,6 +2176,7 @@
 
   atualizarCamposEspecificos();
   alternarQuadrosTestemunhas();
+  atualizarEstadoLiberacao24h();
   inicializarCanvasAssinatura('p1', 'canvasSigP1');
   inicializarCanvasAssinatura('p2', 'canvasSigP2');
   inicializarCanvasAssinatura('t1', 'canvasSigT1');
