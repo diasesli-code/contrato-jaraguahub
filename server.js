@@ -14,7 +14,7 @@ if (MP_ACCESS_TOKEN) {
   mpClient = new MercadoPagoConfig({ accessToken: MP_ACCESS_TOKEN });
 }
 
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '25mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // --- ARMAZENAMENTO TEMPORÁRIO EM MEMÓRIA (24H) PARA ASSINATURA REMOTA ---
