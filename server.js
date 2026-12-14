@@ -188,6 +188,11 @@ app.get('/api/status-pagamento/:id', async (req, res) => {
   }
 });
 
+app.get('/robots.txt', (req, res) => {
+  res.type('text/plain');
+  res.send('User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://contrato.jaraguahub.com.br/sitemap.xml');
+});
+
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
